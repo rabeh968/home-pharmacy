@@ -376,8 +376,8 @@ function renderInsights() {
 
 // ---------- التبويب 4: الإعدادات ----------
 function renderSettings() {
-  const hasKey = Boolean(localStorage.getItem(KEYS.gkey));
-  const model = localStorage.getItem(KEYS.gmodel) || 'gemini-2.5-flash';
+  const hasKey = Boolean((localStorage.getItem(KEYS.gkey) || '').trim());
+  const model = localStorage.getItem(KEYS.gmodel) || localStorage.getItem('meds-auto-gmodel') || 'تلقائي';
   $('geminiStatusText').textContent = hasKey ? `مفعّل (${model})` : 'غير مضبوط — يعتمد حاليًا على OCR المحلي';
   $('autoLockSwitch').checked = securityState.autoLock !== false;
   $('langSelect').value = getLang();
@@ -800,15 +800,16 @@ function openSyncSheet() {
 
 function openGeminiSheet() {
   const curKey = localStorage.getItem(KEYS.gkey) || '';
-  const curModel = localStorage.getItem(KEYS.gmodel) || 'gemini-2.5-flash';
+  const curModel = localStorage.getItem(KEYS.gmodel) || localStorage.getItem('meds-auto-gmodel') || '';
   openSheet(`
     <h2 style="margin:0 0 6px">✨ إعدادات Gemini AI</h2>
-    <div class="msg">يُحفظ المفتاح محليًا في متصفحك فقط ويُستخدم لقراءة العلب والوصفات الطبية وتصنيف الأدوية بدقة عالية.</div>
+    <div class="msg">يُحفظ المفتاح محليًا في متصفحك فقط. اترك اسم النموذج فارغًا للاختيار التلقائي لأحدث نموذج Flash متاح لمفتاحك.</div>
     <label for="gmKeyInput">مفتاح Gemini API</label>
     <input type="password" id="gmKeyInput" dir="ltr" value="${esc(curKey)}" placeholder="AIza...">
-    <label for="gmModelInput">اسم النموذج</label>
-    <input type="text" id="gmModelInput" dir="ltr" value="${esc(curModel)}" placeholder="gemini-2.5-flash">
+    <label for="gmModelInput">اسم النموذج (اختياري — يُكتشف تلقائيًا)</label>
+    <input type="text" id="gmModelInput" dir="ltr" value="${esc(curModel)}" placeholder="تلقائي (يختار أحدث Flash متاح)">
     <div class="msg" id="gmTestOut"></div>
+    <div id="gmModelPicks" class="btn-row" style="margin-top:4px"></div>
     <div class="btn-row">
       <button type="button" class="btn" id="gmSaveBtn" style="flex:1">حفظ</button>
       <button type="button" class="btn ghost" id="gmTestBtn">اختبار الاتصال</button>
@@ -822,10 +823,11 @@ function openGeminiSheet() {
   $('cxBtn').onclick = closeSheet;
   $('gmSaveBtn').onclick = () => {
     const k = $('gmKeyInput').value.trim();
-    const m = $('gmModelInput').value.trim() || 'gemini-2.5-flash';
+    const m = $('gmModelInput').value.trim();
     if (!k) localStorage.removeItem(KEYS.gkey);
     else localStorage.setItem(KEYS.gkey, k);
-    localStorage.setItem(KEYS.gmodel, m);
+    if (m) localStorage.setItem(KEYS.gmodel, m);
+    else localStorage.removeItem(KEYS.gmodel);
     renderSettings();
     closeSheet();
     showToast(k ? 'تم حفظ إعدادات Gemini' : 'تم حذف المفتاح — سيعمل OCR المحلي');
@@ -833,6 +835,8 @@ function openGeminiSheet() {
   if ($('gmDelBtn')) {
     $('gmDelBtn').onclick = () => {
       localStorage.removeItem(KEYS.gkey);
+      localStorage.removeItem(KEYS.gmodel);
+      localStorage.removeItem('meds-auto-gmodel');
       renderSettings();
       closeSheet();
       showToast('تم حذف مفتاح Gemini');
@@ -842,10 +846,28 @@ function openGeminiSheet() {
     const k = $('gmKeyInput').value.trim();
     if (k) localStorage.setItem(KEYS.gkey, k);
     $('gmTestOut').className = 'msg';
-    $('gmTestOut').textContent = 'جاري اختبار الاتصال…';
+    $('gmTestOut').textContent = 'جاري اختبار الاتصال واكتشاف النماذج…';
+    $('gmModelPicks').innerHTML = '';
     try {
       const models = await testGeminiConnection();
-      $('gmTestOut').textContent = `✅ الاتصال ناجح! نماذج Flash المتاحة: ${models.slice(0, 5).join(', ')}`;
+      if (models.length) {
+        $('gmModelInput').value = models[0];
+        localStorage.setItem(KEYS.gmodel, models[0]);
+        $('gmTestOut').textContent = '✅ الاتصال ناجح! تم اختيار أحدث نموذج متاح تلقائيًا (يمكنك اختيار بديل أدناه):';
+        $('gmModelPicks').innerHTML = models.slice(0, 6).map(m =>
+          `<button type="button" class="btn ghost sm" data-pick-m="${esc(m)}">${esc(m)}</button>`
+        ).join('');
+        $('gmModelPicks').querySelectorAll('[data-pick-m]').forEach(btn => {
+          btn.onclick = () => {
+            $('gmModelInput').value = btn.dataset.pickM;
+            localStorage.setItem(KEYS.gmodel, btn.dataset.pickM);
+            showToast(`تم اختيار ${btn.dataset.pickM}`);
+          };
+        });
+      } else {
+        $('gmTestOut').textContent = '✅ المفتاح يعمل ولكن لم تُرجع قائمة نماذج Flash.';
+      }
+      renderSettings();
     } catch (err) {
       $('gmTestOut').className = 'msg err';
       $('gmTestOut').textContent = err.message || 'فشل الاتصال';

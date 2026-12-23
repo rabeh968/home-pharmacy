@@ -132,14 +132,69 @@ export function parseOcrLabel(text) {
   return d;
 }
 
-function getModelCandidates() {
-  const pick = localStorage.getItem(KEYS.gmodel);
-  const list = [pick, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
-  return [...new Set(list.filter(Boolean))];
+const AUTO_MODEL_KEY = 'meds-auto-gmodel';
+
+async function discoverFlashModels(key) {
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100', {
+    headers: { 'x-goog-api-key': key }
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(`رفض Google الطلب (${res.status}): ${json.error?.message || ''}`);
+  }
+  const allGemini = (json.models || [])
+    .filter(m => {
+      const methods = m.supportedGenerationMethods || [];
+      if (methods.length && !methods.includes('generateContent')) return false;
+      const name = String(m.name || '').replace(/^models\//, '');
+      return /gemini/i.test(name) && !/image|tts|live|audio|embedding|vision|aqa|1\.0|1\.5/i.test(name);
+    })
+    .map(m => String(m.name || '').replace(/^models\//, ''));
+
+  const flashOnly = allGemini.filter(name => /flash/i.test(name));
+  const pool = flashOnly.length ? flashOnly : allGemini;
+
+  pool.sort((a, b) => {
+    const score = s => {
+      let sc = 0;
+      const ver = s.match(/gemini-(\d+(?:\.\d+)?)/i);
+      if (ver) sc += parseFloat(ver[1]) * 100;
+      if (/flash/i.test(s)) sc += 30;
+      if (!/lite/i.test(s)) sc += 15;
+      if (!/preview|exp/i.test(s)) sc += 8;
+      return sc;
+    };
+    return score(b) - score(a);
+  });
+  return [...new Set(pool)];
+}
+
+function getInitialModelCandidates() {
+  const pick = (localStorage.getItem(KEYS.gmodel) || '').trim();
+  const auto = (localStorage.getItem(AUTO_MODEL_KEY) || '').trim();
+  const list = [pick, auto].filter(m => m && !/1\.5/i.test(m));
+  return [...new Set(list)];
+}
+
+function extractJsonText(json) {
+  const parts = json?.candidates?.[0]?.content?.parts || [];
+  const answerPart = parts.find(p => !p.thought && typeof p.text === 'string' && p.text.trim());
+  const raw = answerPart ? answerPart.text : parts.map(p => p.text || '').join('\n');
+  const cleaned = raw.replace(/```json\s*|```/gi, '').trim();
+  return JSON.parse(cleaned || '{}');
+}
+
+async function callGeminiModel(model, key, body) {
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body }
+  );
+  const json = await res.json().catch(() => ({}));
+  return { res, json };
 }
 
 export async function aiJson(prompt, imgBlobs = null, { temperature = 0.2 } = {}) {
-  const key = localStorage.getItem(KEYS.gkey);
+  const key = (localStorage.getItem(KEYS.gkey) || '').trim();
   if (!key) throw new Error('أضف مفتاح Gemini من تبويب «الإعدادات» أولاً لاستعمال هذه الميزة.');
 
   const parts = [{ text: prompt }];
@@ -153,32 +208,55 @@ export async function aiJson(prompt, imgBlobs = null, { temperature = 0.2 } = {}
     generationConfig: { responseMimeType: 'application/json', temperature }
   });
 
-  const models = getModelCandidates();
+  const tried = new Set();
+  let queue = getInitialModelCandidates();
+  let discovered = false;
   let lastErr = 'خطأ من Gemini';
 
-  for (const model of models) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-          { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body }
-        );
-        const json = await res.json().catch(() => ({}));
-        if (res.ok) {
-          const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-          return JSON.parse(rawText.replace(/```json|```/g, '').trim());
-        }
-        lastErr = json.error?.message || `HTTP ${res.status}`;
-        if (res.status === 400 || res.status === 401 || res.status === 403) throw new Error(lastErr);
-        if (res.status === 404) break;
-      } catch (e) {
-        if (e.message && /API key|permission|invalid/i.test(e.message)) throw e;
-        lastErr = e.message || lastErr;
-      }
-      await new Promise(r => setTimeout(r, 1200));
+  // إذا لم يكن هناك نموذج محفوظ مسبقًا، نكتشف فورًا أحدث النماذج المتاحة لهذا المفتاح بطلب خفيف واحد
+  if (queue.length === 0) {
+    discovered = true;
+    try {
+      queue = await discoverFlashModels(key);
+    } catch (e) {
+      lastErr = e.message || lastErr;
+      queue = ['gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-2.0-flash'];
     }
   }
-  throw new Error(`${lastErr} — تحقق من الإنترنت أو إعدادات الشبكة وحاول مجددًا.`);
+
+  while (queue.length > 0) {
+    const model = queue.shift();
+    if (!model || tried.has(model)) continue;
+    tried.add(model);
+
+    try {
+      const { res, json } = await callGeminiModel(model, key, body);
+      if (res.ok) {
+        try { localStorage.setItem(AUTO_MODEL_KEY, model); } catch {}
+        return extractJsonText(json);
+      }
+      lastErr = json.error?.message || `HTTP ${res.status}`;
+      if (res.status === 401 || res.status === 403) throw new Error(lastErr);
+      if (res.status === 400 && /API key/i.test(lastErr)) throw new Error(lastErr);
+    } catch (e) {
+      if (e.message && /API key|permission|forbidden/i.test(e.message)) throw e;
+      lastErr = e.message || lastErr;
+    }
+
+    // عند فشل النموذج المحفوظ نكتشف فورًا قائمة النماذج الحية من Google ونجرّبها
+    if (queue.length === 0 && !discovered) {
+      discovered = true;
+      try {
+        const liveModels = await discoverFlashModels(key);
+        const fresh = liveModels.filter(m => !tried.has(m));
+        queue.push(...fresh);
+      } catch (e) {
+        lastErr = e.message || lastErr;
+      }
+    }
+  }
+
+  throw new Error(`${lastErr} — افتح «الإعدادات ← مفتاح Gemini ← اختبار الاتصال» للتحقق من النماذج المتاحة.`);
 }
 
 function loadScriptOnce(src) {
@@ -201,7 +279,7 @@ function loadScriptOnce(src) {
 
 export async function scanMedicineFile(file) {
   const blob = await shrinkImageBlob(file, 1400);
-  const key = localStorage.getItem(KEYS.gkey);
+  const key = (localStorage.getItem(KEYS.gkey) || '').trim();
   let data;
   if (key) {
     data = await aiJson(BOX_PROMPT, [blob], { temperature: 0 });
@@ -228,17 +306,13 @@ export async function scanMedicineFile(file) {
 }
 
 export async function testGeminiConnection() {
-  const key = localStorage.getItem(KEYS.gkey);
+  const key = (localStorage.getItem(KEYS.gkey) || '').trim();
   if (!key) throw new Error('لم تُدخل مفتاح Gemini بعد.');
-  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100', {
-    headers: { 'x-goog-api-key': key }
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`رفض Google الطلب (${res.status}): ${json.error?.message || ''}`);
-  return (json.models || [])
-    .map(m => m.name.replace('models/', ''))
-    .filter(x => /gemini/.test(x) && /flash/.test(x) && !/image|tts|live|audio/.test(x))
-    .slice(0, 10);
+  const models = await discoverFlashModels(key);
+  if (models.length) {
+    try { localStorage.setItem(AUTO_MODEL_KEY, models[0]); } catch {}
+  }
+  return models.slice(0, 12);
 }
 
 // أداة قص الصور التفاعلية (سحب، تكبير، تدوير، نسب أبعاد)

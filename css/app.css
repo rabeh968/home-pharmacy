@@ -24,7 +24,7 @@ body {
     radial-gradient(640px 420px at 100% 100%, var(--bg-radial-2) 0%, transparent 70%),
     var(--bg);
   background-attachment: fixed;
-  padding-top: var(--safe-top);
+  padding-top: 0;
   padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 24px);
 }
 
@@ -33,6 +33,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 30;
+  padding-top: var(--safe-top);
   background: var(--nav-bg);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -906,16 +907,17 @@ html[dir="ltr"] .switch input:checked + .switch-track::after {
 /* إشعار Toast العلوي غير الحاجب */
 .toast {
   position: fixed;
-  top: calc(var(--safe-top) + 64px);
+  top: calc(var(--safe-top) + 66px);
   left: 50%;
   transform: translateX(-50%) translateY(-20px);
   background: var(--surface-strong);
   color: var(--ink);
   border: 1px solid var(--line-strong);
-  padding: 9px 16px;
-  border-radius: var(--radius-pill);
-  font-size: 0.85rem;
+  padding: 10px 16px;
+  border-radius: 16px;
+  font-size: 0.84rem;
   font-weight: 700;
+  line-height: 1.45;
   box-shadow: var(--shadow-md);
   z-index: 110;
   opacity: 0;
@@ -923,7 +925,7 @@ html[dir="ltr"] .switch input:checked + .switch-track::after {
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: 92vw;
+  max-width: min(92vw, 420px);
   transition: transform 0.22s ease, opacity 0.2s ease;
 }
 
