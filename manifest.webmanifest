@@ -1,1 +1,19 @@
-{"name": "صيدلية البيت", "short_name": "صيدلية البيت", "lang": "ar", "dir": "rtl", "start_url": ".", "display": "standalone", "background_color": "#f6f7f5", "theme_color": "#17795c", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}
+{
+  "name": "صيدلية البيت",
+  "short_name": "صيدلية البيت",
+  "description": "متابعة ذكية لأدوية المنزل وتواريخ الصلاحية مع مسح العلب والوصفات الطبية والمزامنة العائلية.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f3f7f5",
+  "theme_color": "#14795c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "إضافة دواء", "short_name": "إضافة", "url": "./index.html?action=add" },
+    { "name": "المسح والوصفة", "short_name": "مسح", "url": "./index.html?action=scan" }
+  ]
+}

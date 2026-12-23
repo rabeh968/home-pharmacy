@@ -1,659 +1,324 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="glass">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#17795c">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="صيدلية البيت">
-<title>صيدلية البيت</title>
-<style>
-:root{--bg:#f6f7f5;--card:#fff;--tx:#1d2b25;--mut:#68766f;--pri:#17795c;--pri-t:#fff;--bd:#e1e6e2;--red:#c0392b;--org:#c77a0a;--grn:#17795c;--redb:#fbe9e6;--orgb:#fdf1de;--grnb:#e4f3ee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121816;--card:#1b2420;--tx:#e8efeb;--mut:#92a29a;--pri:#3fb48f;--pri-t:#08150f;--bd:#2a3731;--red:#ff8576;--org:#f0b45a;--grn:#5fcfa9;--redb:#3a1f1b;--orgb:#3a2c14;--grnb:#16322a}}
-:root[data-theme="dark"]{--bg:#121816;--card:#1b2420;--tx:#e8efeb;--mut:#92a29a;--pri:#3fb48f;--pri-t:#08150f;--bd:#2a3731;--red:#ff8576;--org:#f0b45a;--grn:#5fcfa9;--redb:#3a1f1b;--orgb:#3a2c14;--grnb:#16322a}
-html{height:100%}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;font-size:16px;padding:0 14px 120px}
-h1{font-size:20px;margin:16px 0 4px}
-.sub{color:var(--mut);font-size:13px;margin-bottom:12px}
-.stats{display:flex;gap:8px;margin-bottom:12px}
-.st{flex:1;border-radius:12px;padding:8px;text-align:center;font-size:12px}
-.st b{display:block;font-size:20px}
-.s-r{background:var(--redb);color:var(--red)}.s-o{background:var(--orgb);color:var(--org)}.s-g{background:var(--grnb);color:var(--grn)}
-input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;width:100%;box-sizing:border-box}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin:8px 0;display:flex;gap:10px;align-items:center}
-.card .m{flex:1;min-width:0}
-.nm{font-weight:700}
-.dt{font-size:12px;color:var(--mut);margin-top:2px}
-.badge{font-size:12px;border-radius:999px;padding:3px 9px;white-space:nowrap}
-.b-r{background:var(--redb);color:var(--red)}.b-o{background:var(--orgb);color:var(--org)}.b-g{background:var(--grnb);color:var(--grn)}
-button{font:inherit;border:0;border-radius:12px;padding:10px 14px;background:var(--card);color:var(--tx);border:1px solid var(--bd);cursor:pointer}
-button.p{background:var(--pri);color:var(--pri-t);border-color:var(--pri);font-weight:700}
-button.d{color:var(--red)}
-.q{display:flex;align-items:center;gap:6px}
-.q button{padding:4px 10px}
-.bar{position:fixed;inset:auto 0 0 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--bd);display:flex;gap:8px}
-.bar button{flex:1;padding:14px}
-.seg{display:flex;gap:6px;margin-bottom:10px}
-.seg button{flex:1}.seg button.on{background:var(--pri);color:var(--pri-t);border-color:var(--pri)}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:20}
-.sheet.show{display:flex}
-.pane{background:var(--bg);width:100%;max-height:88%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
-label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
-.row{display:flex;gap:8px}.row>div{flex:1}
-.th{height:60px;width:auto;min-width:48px;max-width:110px;border-radius:10px;object-fit:cover;background:var(--bd);flex:none;cursor:pointer}.ph{display:flex;align-items:center;justify-content:center;font-size:22px;width:60px}.al{border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;line-height:1.7}.hd{display:flex;align-items:center;gap:12px;margin:14px 0 8px}.hd h1{margin:0}.avw{cursor:pointer;flex:none}.av{width:80px;height:94px;border-radius:18px;object-fit:cover;object-position:top;border:2px solid var(--pri);display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--grnb)}.empty{text-align:center;color:var(--mut);padding:40px 10px}
-.msg{font-size:13px;margin:8px 0;color:var(--mut)}
-.msg.err{color:var(--red)}
-.note{font-size:12px;color:var(--mut);margin-top:16px;text-align:center}
-
-:root{--g-bg:rgba(255,255,255,.52);--g-bg2:rgba(255,255,255,.72);--g-bd:rgba(255,255,255,.75);--g-in:rgba(255,255,255,.45);--g-sh:rgba(20,70,55,.16);--g-hi:rgba(255,255,255,.85)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--g-bg:rgba(30,48,41,.42);--g-bg2:rgba(24,38,33,.72);--g-bd:rgba(255,255,255,.16);--g-in:rgba(255,255,255,.07);--g-sh:rgba(0,0,0,.45);--g-hi:rgba(255,255,255,.22)}}
-:root[data-theme="dark"]{--g-bg:rgba(30,48,41,.42);--g-bg2:rgba(24,38,33,.72);--g-bd:rgba(255,255,255,.16);--g-in:rgba(255,255,255,.07);--g-sh:rgba(0,0,0,.45);--g-hi:rgba(255,255,255,.22)}
-@keyframes gdrift{0%{transform:translate3d(-3%,-2%,0) scale(1)}100%{transform:translate3d(3%,3%,0) scale(1.12)}}
-html.glass body{padding-bottom:160px}
-html.glass body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(38% 30% at 18% 14%,rgba(63,180,143,.55),transparent 70%),radial-gradient(34% 28% at 86% 28%,rgba(90,140,255,.42),transparent 70%),radial-gradient(42% 32% at 40% 62%,rgba(255,196,110,.30),transparent 70%),radial-gradient(40% 30% at 80% 92%,rgba(190,110,255,.30),transparent 70%);filter:blur(24px);animation:gdrift 26s ease-in-out infinite alternate}
-html.glass .card,html.glass .st,html.glass .al{background:var(--g-bg);-webkit-backdrop-filter:blur(16px) saturate(180%) brightness(1.04);backdrop-filter:blur(16px) saturate(180%) brightness(1.04);border:1px solid var(--g-bd);box-shadow:0 10px 30px var(--g-sh),inset 0 1px 0 var(--g-hi),inset 0 -1px 0 rgba(255,255,255,.08);position:relative}
-html.glass .card::after,html.glass .st::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 68%,rgba(255,255,255,.14) 100%)}
-html.glass .st.s-r{background:color-mix(in srgb,var(--redb) 55%,transparent)}
-html.glass .st.s-o{background:color-mix(in srgb,var(--orgb) 55%,transparent)}
-html.glass .st.s-g{background:color-mix(in srgb,var(--grnb) 55%,transparent)}
-html.glass .al.s-r{background:color-mix(in srgb,var(--redb) 60%,transparent)}
-html.glass .al.s-o{background:color-mix(in srgb,var(--orgb) 60%,transparent)}
-html.glass .al.s-g{background:color-mix(in srgb,var(--grnb) 60%,transparent)}
-html.glass input,html.glass select{background:var(--g-in);-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);border:1px solid var(--g-bd);box-shadow:inset 0 1px 3px rgba(0,0,0,.08),inset 0 1px 0 var(--g-hi)}
-html.glass input:focus,html.glass select:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 30%,transparent),inset 0 1px 0 var(--g-hi)}
-html.glass button{background:var(--g-bg);-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);border:1px solid var(--g-bd);box-shadow:0 4px 14px var(--g-sh),inset 0 1px 0 var(--g-hi);transition:transform .22s cubic-bezier(.3,1.6,.5,1),box-shadow .2s}
-html.glass button:active{transform:scale(.95)}
-html.glass button.p{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 55%),var(--pri);border-color:rgba(255,255,255,.35);box-shadow:0 6px 18px color-mix(in srgb,var(--pri) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.6)}
-html.glass .seg button.on{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 55%),var(--pri)}
-html.glass .bar{inset:auto 12px calc(8px + env(safe-area-inset-bottom,0px)) 12px;padding:8px;border-radius:32px;background:var(--g-bg);-webkit-backdrop-filter:blur(26px) saturate(200%) brightness(1.05);backdrop-filter:blur(26px) saturate(200%) brightness(1.05);border:1px solid var(--g-bd);box-shadow:0 14px 40px var(--g-sh),inset 0 1px 0 var(--g-hi),inset 0 -1px 0 rgba(255,255,255,.1)}
-html.glass .bar button{border-radius:24px;box-shadow:inset 0 1px 0 var(--g-hi)}
-html.glass .bar button.p{box-shadow:0 6px 18px color-mix(in srgb,var(--pri) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.6)}
-html.glass .sheet{background:rgba(10,20,16,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-html.glass .pane{width:calc(100% - 16px);margin:0 8px calc(8px + env(safe-area-inset-bottom,0px));border-radius:32px;background:var(--g-bg2);-webkit-backdrop-filter:blur(34px) saturate(190%);backdrop-filter:blur(34px) saturate(190%);border:1px solid var(--g-bd);box-shadow:0 20px 60px var(--g-sh),inset 0 1px 0 var(--g-hi)}
-html.glass .av{box-shadow:0 8px 24px var(--g-sh),0 0 0 3px color-mix(in srgb,var(--pri) 25%,transparent),inset 0 1px 0 var(--g-hi)}
-html.glass .badge{box-shadow:inset 0 1px 0 var(--g-hi)}
-@media (prefers-reduced-motion:reduce){html.glass body::before{animation:none}html.glass button{transition:none}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="صيدلية البيت — تطبيق ذكي لمتابعة أدوية المنزل، تواريخ انتهاء الصلاحية، مسح العلب والوصفات الطبية، والمزامنة العائلية.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#14795c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="صيدلية البيت">
+  <title>صيدلية البيت</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<div class="hd"><div id="avw" class="avw"></div><div><h1>💊 صيدلية البيت</h1><div class="sub" style="margin:2px 0 0">قائمة الأدوية المتوفرة مع تواريخ انتهاء الصلاحية</div></div></div>
-<div class="stats">
-  <div class="st s-r"><b id="cR">0</b>منتهية</div>
-  <div class="st s-o"><b id="cO">0</b>تنتهي خلال 90 يوماً</div>
-  <div class="st s-g"><b id="cG">0</b>صالحة</div>
-</div>
-<div id="val" class="dt" style="margin:-2px 0 10px"></div><div id="al"></div><input id="srch" placeholder="بحث باسم الدواء أو المادة الفعالة…"><div id="flt" class="row" style="margin:8px 0;display:none"><div><select id="fLoc"></select></div><div><select id="fWho"></select></div></div>
-<div id="list"></div>
-<div class="note">البيانات محفوظة في هذا المتصفح فقط. استعمل «نسخ احتياطي» للحفظ.</div>
-<div class="note" id="sy"></div>
-<div class="note"><button id="gt">اختبار الاتصال</button> <button id="gs">⚙︎ مفتاح Gemini</button> <button id="sh">🔗 مشاركة</button> <button id="gl">✨</button> <button id="lg">🌐</button> <button id="rx">📋 وصفة طبية</button> <button id="cls">🧠 تصنيف الأدوية</button> <button id="pdf">📄 تصدير PDF</button> <button id="ics">📅 تذكيرات التقويم</button> <button id="bk">نسخ احتياطي</button> <button id="rs">استعادة</button></div>
 
-<div class="bar">
-  <button class="p" id="bAdd">📷 مسح وإضافة</button>
-  <button id="bRem">📷 مسح وإزالة</button>
-  <button id="bMan">＋ يدوي</button>
-</div>
+<!-- الشريط العلوي -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <button type="button" class="av-btn" id="avatarBtn" aria-label="صورة الصيدلية" title="صورة الصيدلية"></button>
+      <div style="min-width:0">
+        <h1 class="brand-title">صيدلية البيت</h1>
+        <p class="brand-sub" id="syncStatusLine">متابعة ذكية للأدوية وتواريخ الصلاحية</p>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button type="button" class="icon-btn primary" id="topAddBtn" aria-label="إضافة دواء يدويًا" title="إضافة دواء">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="langTopBtn" aria-label="تغيير اللغة" title="تغيير اللغة">ع</button>
+      <button type="button" class="icon-btn" id="themeTopBtn" aria-label="تبديل الوضع الداكن والفاتح" title="تبديل المظهر">
+        <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="app-main">
+  <!-- إشعار توفر تحديث للـ PWA -->
+  <div class="update-banner" id="updateBanner" role="status">
+    <span>يتوفر إصدار أحدث من صيدلية البيت.</span>
+    <button type="button" class="btn sm" id="reloadAppBtn">تحديث الآن</button>
+  </div>
+
+  <!-- ========== التبويب 1: الصيدلية (المخزون) ========== -->
+  <div class="tab-panel active" data-panel="pharmacy">
+    <section class="kpi-grid" aria-label="ملخص الصلاحية والتصفية السريعة">
+      <button type="button" class="kpi-card s-r" id="kpiExpired">
+        <b id="cR">0</b>
+        <span>منتهية</span>
+      </button>
+      <button type="button" class="kpi-card s-o" id="kpiSoon">
+        <b id="cO">0</b>
+        <span>تنتهي خلال 90 يوماً</span>
+      </button>
+      <button type="button" class="kpi-card s-g" id="kpiValid">
+        <b id="cG">0</b>
+        <span>صالحة</span>
+      </button>
+    </section>
+
+    <div class="meta-strip">
+      <span id="valSummary"></span>
+    </div>
+
+    <div class="alert-stack" id="alertsWrap"></div>
+
+    <section class="search-box" aria-label="البحث والترتيب والتصفية">
+      <div class="search-row">
+        <input type="search" id="srch" placeholder="بحث باسم الدواء أو المادة الفعالة…" aria-label="بحث">
+        <select id="sortSel" style="width:auto;min-width:128px" aria-label="الترتيب">
+          <option value="expiry">الأقرب انتهاءً</option>
+          <option value="name">الاسم (أ-ي)</option>
+          <option value="value">الأعلى قيمة</option>
+          <option value="qty">الأقل كمية</option>
+        </select>
+      </div>
+      <div class="filter-row" id="filterRow" hidden>
+        <select id="fLoc" aria-label="تصفية حسب المكان"></select>
+        <select id="fWho" aria-label="تصفية حسب الفرد"></select>
+      </div>
+    </section>
+
+    <section class="med-list" id="medList" aria-live="polite"></section>
+  </div>
+
+  <!-- ========== التبويب 2: المسح والوصفة ========== -->
+  <div class="tab-panel" data-panel="scan">
+    <section class="action-grid" aria-label="أدوات المسح والإضافة">
+      <button type="button" class="action-tile primary wide" id="tileScanAdd">
+        <span class="tile-icon" aria-hidden="true">📷</span>
+        <span class="tile-title">مسح علبة وإضافة</span>
+        <span class="muted">صوّر ملصق العلبة (Vignette) لاستخراج الاسم، المادة الفعالة، الصلاحية والسعر تلقائيًا</span>
+      </button>
+
+      <button type="button" class="action-tile" id="tileScanRem">
+        <span class="tile-icon" aria-hidden="true">📤</span>
+        <span class="tile-title">مسح وإزالة</span>
+        <span class="muted">إنقاص أو حذف دواء عبر الكاميرا</span>
+      </button>
+
+      <button type="button" class="action-tile" id="tileManual">
+        <span class="tile-icon" aria-hidden="true">✍️</span>
+        <span class="tile-title">إدخال يدوي</span>
+        <span class="muted">إضافة سريعة بدون تصوير</span>
+      </button>
+
+      <button type="button" class="action-tile wide" id="tileRx">
+        <span class="tile-icon" aria-hidden="true">📋</span>
+        <span class="tile-title">مسح وصفة طبية (Ordonnance)</span>
+        <span class="muted">صوّر الوصفة (حتى 3 صور) لمطابقتها مع صيدلية البيت ومعرفة المتوفر والناقص والبدائل</span>
+      </button>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">🧠 اسأل عن دواء في صيدليتك</h2>
+      </div>
+      <p class="muted" style="margin-bottom:10px">معلومات عامة وليست وصفة طبية؛ استشر الطبيب أو الصيدلي قبل أي استعمال.</p>
+      <div class="row">
+        <input type="text" id="qaInput" placeholder="ماذا أستعمل لـ… (صداع، حساسية، حرقة)؟" aria-label="سؤال عن الأعراض">
+        <button type="button" class="btn" id="qaBtn" style="flex:none">اسأل</button>
+      </div>
+      <div id="qaResult"></div>
+    </section>
+  </div>
+
+  <!-- ========== التبويب 3: التحليلات والتصنيف ========== -->
+  <div class="tab-panel" data-panel="insights">
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">توزيع الصلاحية</h2>
+      </div>
+      <div class="chart-wrap" id="expiryChart"></div>
+      <div class="kpi-grid" style="margin-top:12px">
+        <div class="kpi-card s-g" style="cursor:default"><b id="insTotalVal" style="font-size:1.05rem">0 دج</b><span>إجمالي القيمة</span></div>
+        <div class="kpi-card s-o" style="cursor:default"><b id="insSoonVal" style="font-size:1.05rem">0 دج</b><span>تنتهي قريبًا</span></div>
+        <div class="kpi-card s-r" style="cursor:default"><b id="insExpVal" style="font-size:1.05rem">0 دج</b><span>منتهية</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">قائمة النواقص للتسوق</h2>
+        <button type="button" class="btn ghost sm" id="copyShoppingBtn" hidden>نسخ / مشاركة القائمة</button>
+      </div>
+      <ul class="shop-list" id="shoppingList"></ul>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">حسب مكان التخزين</h2>
+      </div>
+      <div id="locationMeters"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">تصنيف الأدوية</h2>
+      </div>
+      <div id="categoriesWrap"></div>
+    </section>
+  </div>
+
+  <!-- ========== التبويب 4: الإعدادات والأدوات ========== -->
+  <div class="tab-panel" data-panel="settings">
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">المزامنة العائلية والذكاء الاصطناعي</h2></div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <b>المزامنة العائلية (Firebase)</b>
+          <span id="syncSettingsSub">محلي على هذا الجهاز</span>
+        </div>
+        <button type="button" class="btn sm" id="openSyncBtn">مشاركة القائمة</button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <b>مفتاح Gemini AI</b>
+          <span id="geminiStatusText">غير مضبوط</span>
+        </div>
+        <button type="button" class="btn ghost sm" id="openGeminiBtn">إعداد</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">التصدير والتذكيرات والنسخ الاحتياطي</h2></div>
+      <div class="btn-row">
+        <button type="button" class="btn" id="exportPdfBtn" style="flex:1">📄 تصدير PDF</button>
+        <button type="button" class="btn ghost" id="exportIcsBtn" style="flex:1">📅 تذكيرات التقويم</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="openBackupBtn" style="flex:1">💾 نسخ احتياطي مشفّر</button>
+        <button type="button" class="btn ghost" id="openRestoreBtn" style="flex:1">📥 استعادة</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">المظهر واللغة</h2></div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <b>الوضع الداكن</b>
+          <span>مريح للعين في الإضاءة المنخفضة</span>
+        </div>
+        <label class="switch"><input type="checkbox" id="themeSwitch"><span class="switch-track"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <b>التأثير الزجاجي</b>
+          <span>خلفية شفافة ناعمة (Liquid Glass)</span>
+        </div>
+        <label class="switch"><input type="checkbox" id="glassSwitch"><span class="switch-track"></span></label>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <b>لغة التطبيق</b>
+          <span>العربية / Français / English</span>
+        </div>
+        <select id="langSelect" style="width:auto;min-width:120px" aria-label="لغة التطبيق">
+          <option value="ar">العربية</option>
+          <option value="fr">Français</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2 class="card-title">الخصوصية والأمان</h2></div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <b>قفل التطبيق برمز PIN</b>
+          <span id="pinStatusText">غير مفعّل</span>
+        </div>
+        <div class="btn-row" style="margin:0">
+          <button type="button" class="btn sm" id="pinSetupBtn">تفعيل رمز القفل</button>
+          <button type="button" class="btn danger sm" id="pinRemoveBtn" hidden>إلغاء</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <b>القفل التلقائي عند المغادرة</b>
+          <span>يطلب الرمز تلقائيًا عند العودة للتطبيق</span>
+        </div>
+        <label class="switch"><input type="checkbox" id="autoLockSwitch"><span class="switch-track"></span></label>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- شريط التنقل السفلي (4 تبويبات) -->
+<nav class="bottom-nav" aria-label="التنقل الرئيسي">
+  <div class="bottom-nav-inner">
+    <button type="button" class="nav-item active" data-tab="pharmacy" aria-current="page">
+      <svg viewBox="0 0 24 24"><path d="M10.5 20.5 19 12a4.95 4.95 0 1 0-7-7l-8.5 8.5a4.95 4.95 0 1 0 7 7Z"/><line x1="8.5" y1="8.5" x2="15.5" y2="15.5"/></svg>
+      <span>الصيدلية</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="scan">
+      <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span>المسح والوصفة</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="insights">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>التحليلات</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+      <span>الإعدادات</span>
+    </button>
+  </div>
+</nav>
+
+<!-- مدخلات الملفات المخفية -->
 <input type="file" id="file" accept="image/*" capture="environment" hidden>
-<input type="file" id="restore" accept="application/json" hidden>
 <input type="file" id="imgf" accept="image/*" hidden>
 <input type="file" id="rxf" accept="image/*" multiple hidden>
 
-<div class="sheet" id="sheet"><div class="pane" id="pane"></div></div>
+<!-- النافذة السفلية الموحدة -->
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="pane" id="pane"></div>
+</div>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script>
-(function(){
-var KEY="meds-v1",curImg="",imgCb=null,AV="",DEF="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwQDAwQEBAQFBQQFBwsHBwYGBw4KCggLEA4RERAOEA8SFBoWEhMYEw8QFh8XGBsbHR0dERYgIh8cIhocHRz/2wBDAQUFBQcGBw0HBw0cEhASHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBz/wAARCAFdASgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD7SLUbqaeaQnFBQ7dQW7U3PFIWoAUn8qaCaaWNAoAfnr2pCabmkzQAoORQSaSkznipKHUhbIpPrTTnrQJsTpT9wFR05e5oESLzT3QTRPEWZVddpZDgj8aRDyOKmUAn60AUrDQ42kNkt7e/ZI4GcxCXbuZm+8zDBP06cV4l4mkm8N+J5Htbu6xg7VeUvsPQkE88g+tfQ+lRbbmVuzRYx+NeCfECwL6/M+O3Ws6kdDWm9STwd4tGlo8RhV0c5JZiDXrNtMt5bxTp9yVQw/GvL/APh23vJblrhFdEUAIe5Pf9K9Xt4UjiVUwFAwoHpThewTtcjK9qYy1aZMDpzUeATjiqIKpWo2XirZjzUTR1IyoV5pNuBU5TBphB5GKQELVGcYqRuPrULUikMY1C3p61K+elRdCeKQyNuvFRE8VM3SoSKAGk5pp/WnZ5/wA8UhWgCM4WjdnmhhTOhpDQ7nFFIKKVxnebuaXqKb+VGQDXQmYtCk4ph5NKTTCcU7isLkUo4zUZOaUHNK4WHZ4pO9HApCcEUXHYd2pKAfzpDQIdmmkcU3PNG3J3Y56UAxe1SKKaq8VIBSFYVF71ZhU8VGoA68V4n8aP2h9P+Gkkmk6fFFf66Iw7BmBhtwc4Lkd+PujnntTuNJvRHtOoeK9F8JWr32t6na6fZj5DLcSBRn09z7V8U/E/9p/SbzX7y08NWbXiNlUu5SUViO4Xrj34rwr4gfE/XviDem71C8juZ8ZESx+XFGDzwB047nmvNJ9VVZ1MCt8jZ2qM56ipauaRSjqevTfH7xdFM8cXiW4iyQWW3QAD26c/zqv4i+P/AI613TvsNx4n1aOzjyymKXbIzE9WYDJHoK8jmnKzkhNu/GWI5U+w/OoGK26j5mB+9hskMu7n+fWmog5nrOm/Hrx3BDbW8njPW2SIgRGSTOAB7jLfQ13GjftPfETTXER8RQ6g6vuENzbI5fODtyMHnmvnae8hV0Z5JOTu2xnnA7UscVk4aZJ5I5SSCCwKsPp2z+lFg5kfdHhf9smwvLa2OtaVPDdMQJmt4yyKN+MgHn7pzj/Z96+kfD3i3RPFenwXmlahb3EcylwEcE4BIPHXgqa/I2DUrvQ7yO484kD5gM7iR0PP4ZrqfD3jzUvDF/FrekXstvcrIHDE8ZPUkdDwT19aVmFkz9XmjDcg8VE0eK+LfhZ+1/c6deHTPFm25t5pP3d6h5jOBgMo/h+lfYugeI9M8U6bFf6XdR3FtIAQykHGRnB9/akJqxM61WYYq/InFVJF60mCK7CoW45qw45qBxUlEDHmo2PWpDTCOtAEdITT8ADNN/CkwI25pDx9aeRxUbn0pDGg0UmelFAzvC3FN3ZppbNAOK6DG44nimsaVj2puKAEpc9aaRzS4qQFzSHJozSg5OKYCA9M0p6ZpMUtACdaevSm05aVxPUeMEVIoOaaBWX4p1u38NeHtS1W5P7mxt3nYFwgO0dAT3JwB7mmB41+0b8aZvh1a2ul6U8Q1S7V2klcktBHjAIXONxPT6Zr4F1TV73Uru5ur2V3RpPMLufmlkbJyfU561rePfE+o694kuby7Jurq7JmkLsTliNwXnso6D2rjLqSS7SEMzbVkDqGPABPb6H+dJGuysTyJKIfOjYySzgBiTgA9/1rO061WDKMxLzEjJGPrVyCV72OXdIwK/KVcZ+YnKkemcfnU9tE07B2VmljJQn+630/ofeqJ3Mu+MoY28EYfB+diDwO2KsXlqY47WbcWYNsbnJx6fpV+aCKG6Scvlndoi7ZCkejfh/nil1KyO/y8MjpgvG3Uc9Qe/8A9cUXDlOdMJmmuDEikIxPI42mqT2zSqkhcq27vXQPC9tetBt2K6ZJB4GBnNZs0bYCRr8o596dxOJIEkvoEXLFOoYdM46UsEZuD9n8za6x/IW6NtGcH24xVVzcxuEEbDaRyo4AqUKxkiKb1XBJOcZPelcLMknsTIPOiYB4uQuRyOvBr6A/Zj+Mc3grxPb2eqXskmjXWIzET0c8Bjn0HA+tfPkxTzP3chKOMgHimW9xLDcQSwsUeP5s7c4APX3xRuO9j9mklS5gSZPuuM1VlGDXiv7KXxJbx78N0t729kutV0x/JmllwHcHkHAPTHGfavbpV5rNhtoU3FQsM1YfjioGqSiu9QtnFTuMioXBNAETGkHWlIxTHG9WUjhhg/jUjHMDiomIPpTYII7SBIIV2xRjCqD0FOJ5oAZjFFBeigZ2+TScjvR7U4DpxXQzAQiinkcc9KTbUjI+9O2nnrSkUA0ANxigLS9qQ0wFz2FJ79qaTSg0hBu54FPTqKbTk4NICdRzXzn+1n4qms9F07w/C8kcV2xuJzt+QqvCjp2J3H2FfRqDkV8T/tWarqGs/E3T9EtXLKsSW6RDpyC7t/6CPwpSdkaUo80tD50k0+W+1e1mILFleLKDg8cE/lVSHSY1MvnyGNI0dmLc4z6V9BeH/hhdiwDm0R2UsjRt25HQ/nVTxL8G9Qj1JbNLR59PuomaCcDmNtynYw+nQ+1cyxcL2PReAla/c+ePDPhu41V5DLayCBAkTlDnJDZBBz3B71v7G0j7bKmmvJKgCbnUglRwHIPDY49D1r6z8CfCO00PSXe5gKSzLsKN144BroL/AOFun6nB5M1srRyR7ZGI+9n2rOWN10RrHL4pWbPijwzo9x4jublrhPMl83LfLgMCP06V0vin4c3ejwyXMZLpCqs7N2Pce/8A+uvqOy+CumaW8bwFxjBYDgsR3JrX1XwbZXemLayQiSIZ3bj2rCWLmpXR1RwVPk5XufCP9hTzhpWyqtwC3HHX8Ks23gy9llVjA2Gx2r6zj+Huh6eoQWwcg5O85pbnSbaLPlQIOPSs5ZhLoi45bBbnzfZeCjuJkjK7gBj1rH1zw3aaPGbfyTtzu3Hkg/8A6u1fRM+hq5ZlA9R7V5x420MyRtIV+5kHHpjrRRxcpS1Cvg4Rh7qPDL3T4gyJlcqCDgdscVm/Z2t1uI4zho2PHXr1/DINb9/pzxyMz8BQRu7Hj/8AXWQkawXU7NuKPycds/8A169mEro8CpCzPof9jj4n/wDCNeKv+Efuki/s/WWCCVyFaGUZxgnqG6Y9cV+gMoyScYr8kPBGtp4a17SdQVY3NvcpMFlHy4Dc59sV+smmXh1HTLa6wmJY1cFH3AggEEGhmTEkHNV3q3KOtVnFQUVX9qgZsnip5BxVZjjpSYDT70080480xjikMY3JzTGYdqVqY3FADSfWijFFAzvQtO6ihSBRXQzAWmnj6Uhbj3puSaQxc0mfakzR0pWAKQtxQabihgB5pQKTOKFpCJMU5eSKYOlSKaAJlOK+d/F3glrn4yahq88atbW8McqM4BwzqQAPyNfQ6txnvXk2v3Hma/rz7mbF4Isk8ALFGMD2GT+OawxTtSZ2YCN6yIbSGJGYBQATuOO59a14FXChkBAPFYkEta1tJlQTjNeHGWp9K4mlkPwFGBTXbaozyR7U6A5GPT0FR3m4ZOSQe3pW67mVtSKe6RIyu5cnpXPalekBkwCKtXE5JIJ49a5/UmLg81jObNqcEZd44+bPas1gDznjFTyKSw3H61GyqDnIxXOdFjIuhsQAfmK5DxPGHtHGBhjjkV2t3gk8YPXiuV1yJZI2BHBH61cHaSMp7HzP4sE9rIYHOV5OB656Vx888kflhTna2OfT0rt/HDFr+ckDKHH4HNcJMHeOJgfm3AnP1NfSUfhTPlcR8bReSDdOduRHtOfx4P8AOv05/Z019vEfwf8ADs0shkmt4fs7sxyQUJUD8AK/MOGQ+Rv3DeW/Q1+hf7G8MkXwkkkeZZEk1GYKneMALx9D1q2YPY95lFVZOlXJfXFUJjkkVLBFWQ8kdqgkXPNTOeaiY1JREeBTCfWnsaiJ9KQDWOaY3SnkUh5/ChgRiilopAd8cCm55oY5pldJkh/Wm4GcUKaDSEGKaaUmoyaQATS5zUbNSA4xSAlzQpxUZalBoAnBzTulQhsVIDQBOp4rxnxDII9Z1hVbgX0pLHnJIXNexqc15R4wtyNe1AbcF5Q4AHXKLzXLjf4TPQyz+P8AIzLGTeV4PNdFbxn5R0rK0+xdQpC9Bxmt+OIome/rXhxWp9JJly3VV79ar6iy7DilWQKvOc1QvXL8ZOK3vZGSWpnTRFwSeprIurf736VuW4znP4ZpbmGBY+SOfSs3G5onbQ4G6Xa5PpWaztvxjArsbmwgdWII3e9Y1zYQ/wALKSfTtWfIzTnTOdvTtHXkVxOv3rfZ5dvPB7V2WtJ5UbL/ADrjpoBOH3dKUdGKWqsfN3i68N1dsx46IffHNcpOdzhRwCODXffEPw1NpF3IwVmhZjIrY7elcDyzow42oSf519JQkpQTR8tiYuM2mIsvmbzjh2Ax6HvX6Gfsa3sFz8N72BERZ7a+cSMAQX3AEE/TpX55W6biFAOf61+if7G9hLa/Cp7iXb/pN9MyEddg2jB/4EGrRnM9j3+Y1nTdzV6Y+lZ9xkc1DEio55NRk5pz1Ge5NSWMJppFOzk0lADTj6VGwJNSkU044oAiOelFS470UgudqabmkJpoOa6DEeTSZxSE4z6VGX70gHlvSmb6j39jSE0gHMeeKbmmZNLuoAeDUinmoQ1SL60ASDrUqnios81yHxB+Knhb4W2lnc+Jb+W3+2s620UEDTSSlQC2AOBjcOSR1oA7la80+JOtaZoms2hupF86aAMUByQASMmvNl/bC0nW9SGmeEvBmu6xfOCY1kZYtxxx8qhzzXN+Or34heItVjv9X+H9tos91bqUivL8Hcq8YODkflWGJs6bTO7AQl7ZP1O+HxV8PQt5ZuMMT0ArYtvG9lfoPs8wcfka+U7+31WK4nGpeH9OM6fdj0/UNzn/AL6b9KZa+PE8Nsou7DVLAGTavnx5THrvBK/hmvPeGbV4HsrEKLtPQ+wLTU1uYy49cVFqd79mgfaBvxwT2ryfwR8U/D18PJl1m1hkAziaQL+p4qz44+L/AIT0CCRJdZgnu0UEW1qRJKQenA4/HNc6pzvaxv7Wmle6LuueNjp0TOp/fDPB6CvJ9Z+LniKSQx2zsoJ4WOMZP51zU3ijxD47uRcaZZw2Gi5+a6uGy7D/AGR3/AY96qRaBqEP2m0PiPVZ5JMPKluyW0aL6s+CQPxrqpUUnaTMalVyjeC/Q63T9b8aagBLMyiM8kSyqmPy5FaUmtXcR3PqlqJRwVNzGT9M5GfxFeaT6N4StkL3OqSzSkbiGu7lww9SQwB9Kyl8K+DLiYTw2QnA+djb3kj8+6Mc1vVoRir/AKf8E56VaUnZW+//AIB66PF87MLe7McydN6yKWH4g81ZLIdrIdyNyCK+a/FXg6LRIhqdndyXOmyNhi334ic457jt2xWj8OJ5bLWNTs/tq3UaLBLEyOSmCwzjP15rJ4OE1eMvwG8dOm2pw/E9s8SabBqmlXMc6BsKSp7g4r5VuVFvdyx4+6xX8K+qLvU7ETKkHnmDA3+ftbPHPQeua4251L4fpcPDqNppcsozuVbMlvzVa2w0XSTTdzkxc1XaaVjw2GIrKmOxy3PSv1A/Zz0waT8FvCsJTZJJA87c5z5js2fxBFfCWn6R4a8WX+o2WnaHPaoA32e+tJWRIzxtDo+Q3c8Y619TeEPi3q/ha00zTJLezn0myhSBYFi8txGowMNnrj1q54ylB2kzOOXV6kbxR9HS8VSn5HvU1tfW+rWFrf2j77W6jWWNvVSMiopAM1vujgtZ2ZnsOo71GRU8mMk1B3qSxhHFI3XinU00AJmkK8/WlxmlFIA20U6igEdMXo3YFM60AVuZWFZ80gPFHHWmscUgA8mmk4ozSDmgEAFLRRSAB1qQGoxT1OKBEw55r5q/bS8KXmr+CfD2uWsDyQaHeyNdugz5MUqBQ7f7O9VBPbcK+klJqDVtJtPEOj3+kaggex1CCS1nU90dSrfoc/hTGnZ3Pg34UfCPxd4z8J22qaPpkFxYTBwbia7jizMCdwIJ3cZUdO1ekH4a+Lfh14Xu5demiIuHRII7a6adk4O/thQRjp3rtP2SJLnw9pvjH4famcan4Z1VwVPVkb5Sw9iy5/4EK9h+JVqt3oEMbDK+eCf++WrGpCPI2d1GvP2sYnyjH4X1XUfCeram8xs47eNjHb242lcEAliOSQDn8K8i1Br/AE/UzDFcTzw5QGG7k8xZieCMHoD/AJzX089tdaYZ1sbsxwS5zEwBBB7dPrXN6foiC58u2sbOA5OWigBdv+BHmuVYuMY8qR6TwU5y5+Y+Wda0H7F4qudHs4PNM0qPBCCT1AOB3PJwPwqDxF8NPEfgK4ivNesXt4pwGR2X5W7kH3xmvon4U+HR4q/aE8X6zLH5lnoIW1gJXAMuAmR9Njn8q9K+O3hxPFWiX2lMFEhXMTH+Bx90/wCexNOeKcZJPbS5McEpxbW+tvkeHeHb2HU7JIYAECsYQo4C7Tjb7f4V0ui+DZrnV91/aTSaQ0m4gLkXDf3j6qOgHtXnvwylK3cWm3aiO8Gba4QnlZoxkH8UBP4H0r3y30e4it1RZGaPsKwlP2c9DqpxdSFpHBfFzwD9ovLefw+jSW81qsDxQHDRFfVDjKEHPsR05zXltn8PLuyt5HnUQ3O3CbXBfOck4BOPTk19FS6CJcEq5b1znH51CPDUUeD5eT/tdKueOk1Yyhl1NS5rngPiTRbiDwXqb3sMkieWpbyxhnO9cfjW18MPCcOleGLOeFW33wM7O64fafur9AP5mup+MVvcJ4RGmafIYb3U7mK2iYHBxnLY/ID8a6KLTo9KsrWxhA8u1iSFfoqgf0rmnVfs7d2dKpL2l7bIow6XG3LgH6151qXgaGfxFeXsibbdFY4xwT0H9a9dt0yoNZHitPK0m7aMfOELfiOazhNxWg5U4zaUuh5/YRNpVsLfSkVir4mePkofT24NUtbglGoryd7qhHPcnFYjWlzp88d7bysko5kwcbvXNem+G/Dz+NfF/h7T40w91Gpkb+6ATk/gNx/ColBuVl1PRpyjSXNLZI+sPhVBc23w48Px3X+tMBcf7rOxX9CK6aUcmraW8VrBFBCgSGJAiKP4VAwB+QqvKAK9+MeWKj2Phqs/aTc+7uZ8g5qA1akA4qu3FJiuRkcGkxTqZmkAHjpSFj2NBIpOBQBMvT3opAeOKKLgdDnH40A8daTGTR39a2IEJxwKSlNJQJhSZoNITikAhOKUH8qSkoAkHSl6dKap4pV60ASqcVMjdKgFSLmgR4d8VbTUPhn8RdL+K+lRSz6I8X2DxHaRDP7vgJcY9gFBY8AopPBJr0XWvFOj+LPD1pc6NqNveRNLkqjjemVPDL1B/wA812IAZSCAVIIIIyCD1Bryrxj8DfAUlrdataeGbey1LjMunSSWpIY4b5Y2Cjr1ArOrF8krHXhpp1Ic29youhrMSZVOB6jrXF+MvHOi+CIktrPZqHiW7yljpkDBpJH9WxkKo6kmqsnwis3V4kW9eJ1KFbvVrmUYPGMb6vaJ8JdP0KMRwpb20IyDHaR7SwPUFzljn614bstj6pRe8maXwE8Kv4d8Mm5vJfP1K/nM9zOTnzWHHXuAcgfn3rS8aqhnluCepOc12mmQ2uk2UMIYIkMYUADvXA+PLlZIJYYmBebhfWiT90I3crnz34p8M3lt4ki8TeH1jlu4z/pVm3AuFH3SD2cev/18+leHPi74Y+x2cWr3R0u+mGPs1ypDq3TkAcVm3umSaHYRXTZM6tlgT1WvSdM8K6P4j022uZ7WOQSoGDjg9PWhTcrJ9BOCi211M+X4ieBIxsfxLpcZILMGl2nA9jWbqPxA0Ga2hfRLbUdcErFFGmWrSDPclmwoHuTW3c/CrRYMvB5sTk8EYP8ASsbVPCBs0Pl6lcMo4Cuc96cpJfZ/EuNO7+L8Dg5fC2q6z42t/E3iN4YLTS1ZdL0qJ95iLdZZWHBf2GQMDnjnaupAWyKZcQz2shVpy4+tQFiXwTUObna/QTpxpppdS9GdiDHFcf4712LTrGO2YkzXm5EVep6A/wA/1rrD8sXNcLrTwXesLMUEjWZ8oEjoTycU3oZ01zSMb+wbh7G2+1SxQRv82MEscds19A/s66AJ9e1PWyn7i0tltomI/ibr+gb86880fTZ/FlxZ6dZwB7qV9sS+h9c9h3J9BX1d4L8JW3grw9BpcD+ZICZJ5sY82Qjk/TgAD0FdODpyqT53sjlzTFKnRdJby/I2pDzVabvU0h5qs5z0r2GfMlSQc1WZCatSdahbNQy0QGmHJp79ajaQAH1qQEPt1pjMBTWlFQs2eBQVYsCTBoqt8x6AnNFTcrlOxJNGcikJpM10mAYo6UZxSGkAlNpc0A/nSATpQBuxStTRwaAJFGPpTs01Til60ySQdcVItRDANOU0gLCmkuYBd2s0B6SoV/E9P1pq1IjZo30Gm07o8uyYpnDg5BwQexFTxsJpBg5GateMLL7DqfngYhuvn47N3H9fxrIsbvZl36ZwBXg1oOE3E+vo1lVpKaMHUpdf0+eS3uFjuYpGLwz26su0f3XB7+4rx3xn4j19r+WHTXt4Z4ud9whfac9NvHFfSQmE7gMPlrm9T0DS9WaeZ7VDKGxuxjP1qNNzWNS+54GniTXNesUtb2FJb4LsaaFCkI98Ek/hXuPwxE9toNvBOCBECBu64rJttHs7K4/dwqqqemK3JdYFsY1h2xquQVx978e1LZ3CUub3UdNqEihMjpXE63dKYnJPHSrOoav5trkOwJPY9fauH1zU8AruznmolO5tTjZGXqcwYk557VSjk3kDuKpySPIdwPHbNSQ53g9eaIk1TbERuIlHQDkn0A61oaZ8Etb1uxg1vSWsntNRZ5DBPKY3j+YjOcEMDjPqKyLq7+x2YB6z/J+HU/4fjX1Z4Xsl07w1pNqoA8q2jBwO5XJ/U16GHoRq3UjxsVi6mHs6fU4/4Z/DGPwOJby8mjuNVlTywYgfLhTuFJ5JPc8dMDvXoMjZzSk1CzYz616UIRpx5YrQ8StWnWm5zd2Rv3qs521YY5qGTpVMhFNupqF26+1PlPbvVaQ9TmoLIZZDzVVpSafM3PWoN244/Wk2UkGWc/LyTUqKgbazZbHRelQNOBjyQOeNzelJNOyHZGB7kUWHdl9AE4QnnsaKqQ3DIm6QAk9MmigVzsc+tJnJpDxTTW5kPJpD2pN3vRUgFKDSCjpQAHmlAzQDRmgAB5p+cDimcinYzQSKDmnKeRTSaVTzmgZYBwKeOKiXpz+FPVqBGf4h0v8AtfS5IlGZk/eRfUdvxHH5V4j4gvryysz9kTdKGyA3T8a+glNef+PPC5ZZNRtY90Z+adAPun+9j09fSuPG0HNc8d0epluKUH7KezPOo/G95ZW0QudFu1uGG4mLEikeoxz+lZuo/F7R9L0x5fJuBI0hVllTy8H8a6mW2jvrGOMOI5k5Vu/0rmNTtbXaYNQhtLkRsG/0iFX5z7158VFrU+nw8Kc1q9TgB8atNu7mQRw3Uq558iJpP1ArMn+Ks2p3q2ul6Rqk7nqxg2Kv1LGu3voIZiEjMMUQHKxKFH5Cq2j2kMM++NcRrnLn+lJ8i6E1oxi7RZa0yW+m07fcnEr9Ex9361U1W3CAluvvV281RLYMqEbc5rn77VGnOM8ZrmtdijOxTkIDYHAFWrZMbS2AOpz2qgZNx3MMD0FZGp62Tugib/eI/lWkY21M6k7mnd34vr9ecQp8qj2zyfxr7di2pDGijCqoA+mK+CNNk82ZQTyTX3H4b1y01/R7S4tp45H8lPNRWyY32jII7c16eAfxI8LNI25WjRc5qHPNTOCKhbiu88ga1V5GwTVgnIqrcZ2mk9ikUZOTmq0pwKfI2DVWZ8KSTUFla5lCrWd9ryGUd6LqUyMQOlVBFnrUNmiWhK18ZbjYI/3cSj5iOCfap4rhlOWHWq5kCfKAOKUNhic8noKdwNETxELlAW65Joqki55I6d6KYrHoRJ602ndaTHetbmIg6U/PHvSACmk80AKTz1pQcim45pwxQAmMGlHWg0nfigB4PSollcu3HGcYpwOeKdxx7UCY48809R6imDpTqBEoNOXqahBOalHH4UASjj6U8EdOD7VDnjOacp5qkI848Z+GV0yT7VaKVtZm+6Okben0Pb8q8x1LS9Rv5SFERUcDzelfSF5BFfW0ttOu6GUYYf4e9eVeJ9DvPDsxM0bNatzFcKPlIPr6H2P4V5eLw7i+eGx72XYtTXs6j1R5bfaDqkSAzLEygc7G4P4VnvBepEMxFUH4V191qSN8okBI656Vy2qa8jfulOT39BXmu57CSMC8Mm47iB7ZrImuNpIB/Wn6vrcFvku3zkcIOSfwrj7u6n1JipykJ/gHf6mrjHuTJl/UPELy5gtTkHhpR0+g/wAaqwRseWPUUyC1EfAHSruwqvPQc02+wrdyexk8pweODXT+G/iRdeEvFEEsc7JHdxhdueNy9ePcY/KuOZxGNwq/8O/C7eP/AIiaZAyF7PR3F9OexYcRp+J5+imujCX9pZHJjFF022fbmi+JoL6xsHv3hs7y7GI4ZJApkOM4XPU47Ctt15rzH4g+Dk8YeEL7Rmwl0U86zk7x3CAmNh+Pyn2Y1478A/2iLia+t/C3imdngciG2vJz88L5x5bk9Vzxk8g+3T2baHzUlrofVLDFVrggpgdatSA89qpTnk0mCM6VcVkXk3J9uK2JQeSKwbwYL/nWbNEUWOec1E7FelLnK1HuyazNRd+OR29qRXJ6HmkLcdOKjJPOKVwsWhKyYGePSiqm4560U7iPVBQTTQfekNdBzjycU003mjcKAHZ4opgYZpx5oAXJozSHpSCgBQaevqajBxT8+lAiUUuaaDxQD2oAkA9qdnApgpQaBEg608cCmKRXL/EP4h6L8M/DVxrmtz7YkysUKkeZcSY4RR/M9AOTVITNfxF4n0jwho9xrGuahBYabbjMk0zYH0A6k+w5p0niqK/+FsniC4spLO21S3zBHc8SeQ3+rZx/CzAhtvOMgHnNfC3hG+8Q/tafGfSLHXZHj8MwSm6axiJEcdpGQWGP9o7U3Hklq+0f2lr5NJ+FetOuEW2tmkCrwBtGQB+Qqpq0WaUFepFM8gu9PgkmJaGMgnuorh/Euh/Zy0sSkRn0GMV2Fnq0WrW8F1EwKSqrgj0YZH86nvrVLqAqyhgwr5aUnc+xiro8Hu7MMzEgfWq8dtsB44rvdW8P+RK7Iny5zWFcWixg/LijmK5TCUYGTTJJBVmWMhyB61VltHTqDtq4kSMrVLtoYjt6Gvsj4EfCs+BvBUF1fxbda1TF3chuqbh8qf8AAVwPqTXinwQ+F48b+ObKa+i36VpRF5cqw4cg/u0P1YZPspr7T1CTtXtZfRtH2jPDzOvqqaOE8Qy/ZhGwBwDya/PP4x6c/hT4lasLVTFaXN8LmPaeNswyQPo+fzr9H9c0lr+xcD72OK+Ev2sbOOzfSblV23LyeU4/3WBB/Wu9R1PKex9g/CDxY3jT4caFqcrl7oQ/Z7hu5kjO0k/UAH8a66ccV80/sva7LbfDvyxkgahIp+YjAIWvp1bVnjyZMHGfmH9RWfI3qg2MiXjPtWDfEbn9SK6G7iaIsCO3auXvDmRqxkrGsTOzjPpUZbFOkbbkVAzVkaEm/ikL5/Co8n6UhPNIBWNFNziikI9S8zFBkquWyaQvg11HOWBLmjdmq27ninhuKBk6tTw4NV91KDQBMW59qAcVGDmnCgQ/NKppmc04HNAEgNPFNUA/WrENnNPL5aKNw6gnGKai3sJsYB0p6g8Vr6bp0Ku7S4lEQyf7ufT3qhdv9gaW9uW+b/lnEOM/WtY0G9ybmXr2u6b4S0W61rWZ/IsLWMyuf4mA9PqeB6k1+cHxC8da9+0R8RF2QP8A2cspt7GwjbCKuc7c9OnzO59+wFeh/ta/Fm88Ta9F4K0y4Jihfddup4MmOfwQHH+8T6V6t+yJ8D0tNIj8XanbBYZl2WUUg5aMHlz7MRn3wOw51jBJ2Qj1/wDZo+Cun/C3Q7m9ZVn17UERbi8II+QciNAfuoDzjqep7AcR+3F4k/sn4WarAjfPe+XbKM/3nGf0Br6ktYha22Mc8sa+Gf28ZGn8Naekz7RJqMSwL3dgrbjj0APX1NRNcz0NKTs2/Iwfgldtq3gHSnZsukPl5PqpI/lXrUFiXgRiPmI715X+zfYJJ4Hji8z/AFNzKrAfw87gPyIr3FYlh47CvlcXDkrSi+jPrcLLmpRl3RzNxpPmg7kyPpXP6h4aUqzBFz7ivSA6NnABNU7y2DQkBAOK5zoPFW8N5uSQvQ4qxP4c+UEj5Rz0rq9RT7B5sskixxICzM5AVQOpJ7D3rlvhT4iuPiv8YtI8P6KsjeHdPJvtTvgp/exxcrGv91XfauTyRnGBXbhcPUrv3Vot2cmKxMMPG8/uPq34S+DE8F+DIUljCahfYubn1BI+Vf8AgK4H1Jra1GXBJFdBffONq/jiuduovMfZ3r6eMFCCjE+VnUdSTnLqUf7QVoGQ9SO9fCf7aK+VrXhiIja07ySkeoBAB/Q191XOktCvm5BI7V+e/wC2HrY1f4w2emqfk0nTY1YDs75c/owqrWRLPWf2aIWh+HMczAYnvJWAPcAKK+sbWQy2u7sBgflXzb8EdNa0+H/hizRcTXCeZj1LuT/LFfTkMCWsEaZ+VBj60oLRjk9iKwiIibzYwy84z2qjqGh6de7mIkhlP8aAH8x3rSYNKwBBVeyjrUpRWUogAx1NDhdWYcxwV54NueWtbiG4H90/u3/I8H865u6sp7OUx3EUkUg/hcYNesvCg46moLlFlg8m4iSaE/wSruH4en4VzzoLoaKo+p5Nj0pu2ut1TwqmGl0wkkcm2c5P/AT3+h5+tcqwIJVgQQcEEcg1yyi47midyOinYx9aKgZ6KxxTc0MOaYDjNdljGw/JFAk5phNIBUsTLKtkU7NQpUg6e9AiUHApc1EKk6igB1WLW1lupRHCuWPPsB6k+lVlHpXaaNaC30C4mC/vZo3bPfABx/n3qoxuyWyppemrao1zIQ7Bcpx0z0NV3n8j91AuZZD8zVszyA2Hm/8APQA/hgVlWUQtIJ9SufuoCUB7muyKSWhJogrY2LEEEx8yY9TXiXxd+II8KeFdW1l3HnQxlbdWPWQ8J+vP0Br0q41Ex+F7i4kOJbqXAzXwZ+1l48ku9UXQLaY/ZbSIPMoP3pXHAP0X/wBCNU9FcDh/gf4Avfi/8QoFmMkkd9MZLiY8lbdGy7Z9WPFfq5pem2+nWdtY20SxW9vGqLGowEUDAWvjX9iX+yPDuganeTP5usXZitLe1hjLzNGgyzYHRS5xk4HymvqKTxfrcN9HBH4ZYiVgAGuAH5PU4BAqeSTWgHbT/wCqcEZyMY9a+Fv244DPY+HXP3RqCgn1wjnH4V9zzZwv9418U/txyJHY+DrIfek1CaX8FhP+NGHjeSXmgbtF+h5R+zx4nGla/eaRM2IdRVZIQe0icH81P6V9TKFkGTycdhXwRod++m65p15CxWS3mUgj61906JqMWp6fa3EZyssYf8xXiZ/h/Z4pyX2tT6HJa/tMMo/y6FtbcKScc+pqj4g1Sy0HSrvUtRuYrextk3SSyHAUf1J6ADk07xL4k0zwjo1xqurXSW1lAPmY8sx7Ko6sx7AV8R/FT4r6l8SdSG8va6Nbvm1sg2QP9t8cM5/IdB6nly7LZ4uV9ordnRjswhhY95PZFj4tfFq78e3clpZCS08PRnKQHh58fxyY/Reg9zX3R+yR8KG+GXw8jutRgaLxF4iVb27D8NCgH7mE+hVWLH/ac+lfKP7JPwaX4meOf7b1W33+G/DrpNKjjK3Nz1ji9wMb29gB/FX6Q31xDYolzcSpFDGcySSNtCqRgkn64r6icKdGKo0lZI+VdSdaTqVHdsfJH5cTyN161zMAM90zgHGeK0rnxVod0rW0Gs2DzN0QTrn+dSaVAI4pHcA7iSMHPA71mr7srYoagMoE7tgV+THxP1g+NfjJ4x1OA70utUe3t/dEbYuPwUV+mnxV8VDwh4E8TeIGbb9hsJpo8/39pCf+PEV+Y3wZ0Vta8daFDKC4E4uZi3fHzHP5UT7CR+g/wr0IJc2cCr+60q2RAP8AaChR/U17HLEsEQON0hOM+9ch8N7Uaf4Z/tFx++1GQzDP9zOF/Tn8a7oxbLa3dxlmy1XFWQ5PUotG1tGAf9c/f+6KakX7sknZEvVjVoRm5k5/E+grndZ1U32oR6TYYLZwcdB6k0MSL9i76lelIBstY/vyHqalitGv7uadlxaqdsa9mx3rb03SksrFYADt/iJ6sfU0y6vIrYqiAMw4CCpaQ7mJPpweUZbaSeNoxg1zGveH473zZkZY7qM7SxGBJxkZ9+tdhq90un2D3Ny4ic8qg615lda1dXs7bGbaT0HeueqlszSFzCngktpWilUrInBFFbmuWrRwQNKmJlVST6qe34UVxSVnY3TudIaZjBp/fjpSEV0oxQ0cn2oIwacBTsetJiYgPtT1pvQ04HNIB1OU9qavJqUUXEXNNgWa4Jk/1camRh6gdv5V6DagTWMYb/lonI+tctomju+n3Vy2QZoyka+o65/StzSLz7RpFpcDqqAOPQjg/wAq6Ix90zbKscEj2llbSjEgjVWx7f8A1qwfG18Io4LCI4DEcV2E4Ad5B/Dx9K8O+KHji08L3qXl1FJdS71itbKEgSXUp+7Gueme56KASeldEXfURtfFDWrLwn4ZtpL2VIYbK3aZ9zBd7YyFGepPQCvzF8c3V94ru7zVHUy3N1cGeRVPPJzgD2FdR8Svin4s+NPjCb7ROl1OsxjgjtstbxdvLgQfex/fOS3Wun8Lfsy/EHVTJLLDPbRtHvAvFVFP4E7hU6z0SC59X/se6ZZR/D99TV4pJMi3BUglduTg9wcseDX0lYWw3NcOPmb7uewr8s/CPi3xN8BfiVb/AGgzWsZuVstWsWb5JEONrehIyCG9DX6g+GtctvEGi2OoWrboLmIOppSb5Qfc19uWJ9K+C/25bwP4s8HWoY5jiu5sf9+1H8zX3qh+Umvzn/bXuTc/GHRLUElYdKZvYF5v/sa0wn8REz+Fng6gqgccEcg+9fTPw3+JWlaL4FnvNXufKjsAG9XcN0RR3YngCvl+9uPLYIhyegqlc3c0sccTOTHH91e2fWujMsvjjJQu7W39C8Bj3hYzSV77ep0vxM+JmqfEjWDdXhMGnwEi0slbKQKe5/vOe7fgOK4uxtLjVNQtrGyge4u7qVYYYU5aR2ICqPckgVWvXKEAd6+p/wBh34V/8JH4yuvG2owbtO8O/Ja7hw9444PvsQk/V19K1tDD0+WCskc8pSrT5pu7Z9l/Bz4bWvwk+Hmk+HY9rXUKebezqP8AXXL4MjfTPyj2UV2k1nHqtrNb3SB7acMrIf4gRilmfzGCjpVpsx2oCfexgV57vu92b7Hknh7wFp7313Y6hbJLNaPgOR99D9011Oo+HbKxgS3sFktZWPDwSspUfga19VhXT5rfUkH+pXZcY6mInk/8BPP0zVK9ujPdyFCCEGARyK0U2xttnzF+2Z4gOg/CiHQ/7SuJ59fvorYpKVJ8qP8AeOcgA44UfjXzx+zL4cutc8XvNakJJIy2qMUDbVY/MfwVTXQ/tra+158RNO0fzN0Oi6cJGXPSa4O789ir+desfsU+ERa+Hb3xBLHhYy0cZI6uwGT+A4/4FUPWYLQ+oo4IjeWenW6hbeBVQKOgVR/9atu6fzHCqOBwBWZokW+e4uTyfug/zrbhhCkyN26VQjm/Fesr4b0V5FG+7nIihQDJeRuAMfr+FO8DeEn0O0N5fnfqVx8z7ufLB5x9fWpdN04a34kk1a6Aa204mGzQ9PN/5aSfUDCj0+Y1qavqD7xZ2imSZ+AF/wA8Cpd27D8ht/qbSObe05boWrKvLy28PQNcXDCW6xwOuKlkmTRYSisJr1/vMOgPoK5/+xZ9UuftF5uMfUJ60m9NBpdzn531Lxdc+bLuitFPBP8AT/GtnTNEt7VshOE5yepNdB/Z21FVQI0ArP1i8h020YAjIBFYuNtWXe+iOT8T3AuZpQvISPb/AFoqgH+073bneTRXHPV3N46I6nFLzTugpK0MRvrQTign86TNAADmnAYpgJ/OnrQIkFWLOA3d5BAP+Wjhfw71WWt7w1ZST3y3I4jgzz6sRwP1pxV3YTOxgYJmJQNo4UDtjoKxtOcadrM1m/FteEyRZ6B/4l/kfzpbW5aVXAG6aFiGHeo7uNNSMcRYxzBxIjj7ykHORXcobmZqJNuubqIn6V+bf7TXxGbVfE2u2NlOftUFw+jWoQ8xRAZu5R/tO22EH+6r/wB6vvzxL4hj8OQ67qUp+WyikuT9EUt/SvzC8FaUvjH4iz6rrKk2dhELqdX/AOWs0rmRVPsSSx9lx3pNbLuB9WfsmfC/RvA2iP4g1iKI6/eYjths3vBEBztHbcTjPfbX02JrW8BiiJRycYkXaa47wl4WW+0yxnd3EMkasqqdu/j7x9vQfjXoUWmW0UH2KOJBFJ8rcdc9610jsI+Cf279FtbHxtZ3luFDT6VbySbe7JM6KT74AH4V9T/sr30uo/CTSpJGLGN5YwT2Ab/69fFP7Vmtf8JN47vBbTsbSynt9GjVjne0aebLz6B5MV9x/sv6YdL+Dfh4Mu1rmN7kj/fdiP0xWD2ZR7AD8jV+bX7Wlwlx8Z9QcnItLG1TPpnzGP8AOv0kJxEx9q/L/wDaVnF18Z/F4JyI3t4yPpCP8a6MCv3lzKt8B48yNI5djkn9KjkTAqwsZVBl/mzg+9V5t3Tqxr1mcZnpZXGq6na2VlC093cyLDDCgyZJGIVVHuSQK/XD4UfD63+FPw50TwtAFae2i33cq/8ALa4f5pX/AO+iQPYCvin9i74ZDxT8S5vFV5CG0zwugljLDh7twRH/AN8ruf67a/QliZpenFeXiZ80+XsdlJaXFijzgmreemegpiriiXLAqDyRyfSuV6mpDuWTzy4Uxgd+h9fwrg/C95Bey3lvbBjZpIRFK3QJngZ9u3tWp4kvJdRk/sSwYpvUfaph/wAskP8AAP8Aab9B9a5j4i6rD8OvhV4m1O3Aj+wadKYvUysuxPx3MK0StqHQ/NL4w+I/+E3+JmuauXLRajqcskY/6YodkY/74QV+j/wo8OL4I+EHhvTdgS5mtluJh38yT5j/ADA/Cvzi+HHhVvF3xS0LROXVp4YH+mQW/QNX6makRLcwWsa4jQBAo7AUqavqI29FtvKtYFPVhuP40/X70abp8jj/AFhGFHqew/Or9lDgA9lAFcl4luvtWv6Zp6AuWk80oO4Xp+v8qe7GjdsonsNNtbCH5pwg3Mf7x5Zj+JNPW0+yqwiJMsn+slPVv/rVNvSyiZ5GBduWb1/+tWDe61LMSlshJPGRQBbeC1tMvKwMnqaiS8NyStuh44zUNnok123m3Tn1xWjLLb6Vbt5QAOOp70gMfUJpLVGMz44zivNtY1J9SuTGmfLB/OtfXdXl1O5aCI8E/Maox2S2vXBfpmuao76I2grbkAjNv5akYyuT+dFaeoW4LbsjCxr0/GiueUbM1jsbAOaBim9KN3FUYg1NNKTTTSBBg09Rmmc59alSmA5eD6k+lehaJb/Z7CKPG07ATn1PJrloLf8As/RJ9TYfOwIQ/wB1e5/Gut0yXz9Os3Jw5iU/XiuinCy5u5nJ9DC1Jzo+prfgH7PL8k49P9qjVmeLyb21+doTv2j+Ne4/KruvyQxwrHNtHmHAz3rnLa4azY2MxP2eQYhc9j/dP9K64aks5P4/XC2fhDxMd2Bc6ZcqPr5RxXyN8LPCh1iO4SAMx1LxBa6ezFcHYkMAPHsGevrb9oHRZ9c8ES20EipcXVq0KuwJAZkK5OO2TXN/CX4bxeDfFi6RAy3NrZyT6pNdOAjNOQsYAQcAA9Oei+pqH0H5nvum28dvAFjUKkYCIo7ADj9KntBvuSx6Lz+tNjYCIgdBUtpGrW85YAoxw2emO9Kb3Ykfk74rt5fFnj7TLOyZ5Zr7U727UKchmlufKjx9RGOa/VjwlosfhzwzpumRDEdlbxwL9FUD+lfO3hT4IeEYvitoWraRYNYto7BjAkrPEQq71GGJxh5uMEDjpX1C5CoFFZt6WG1YbIcW7n2r8qv2gJ/N+M/jRgRg3/ln32wxgV+qNw2LZ/pX5LfHu4x8XvFkgPXWJP0CCuvBaSbMa3wnHxybm5/iH6io7l1ijZ2B4GcDk/QUqId3uGOK9U/Z38AL8SPjFoGm3EXmaXprf2pfjGVMcRBVT/vSFF+hNejUnywcmc0Y3dj7t/Z5+HjfDD4SaLplzFs1i/X+0NQ45E8oB2H/AHF2p/wGvVYY8cmmsTNKc1ZAwMV4rb3fU7khD2x1NZuqXrW0awwbTeT5Cbui46uf9kfqcDvVu7u47O3knlYhEGcgZPsAO5PQVhJFNJNJJMALuYDeM5ES9ox9O/qSfaiKuAzSrJYnbYSy5JLt952PVj7mvnT9s7xY9v4M03w1asqnVbsNMxPSOEeYf/Htv5V9JXl2mmWbBT8/t3r4W/a0m1fUdfd4bC+e00fSd81wlrI8avcSYA3BSoO0DnIxg1cnZAc5+xZpEWqfFCfWZzv+xwyyqSP4yMD9Ca+97NDcalv7DmvkP9jPw62laJNqbgf6eW2N6oOP55r7I0ZMeZJjoOKdPSIM3zL5FqzH0zXHeHYjd63rOtXGPLRhZ22f7qcyN+LEr/wE1u+ItQGnaZLKylhEhcqvVsDOB7nGPxrK8OaNcaf4f0+y1CUfbCvm3RB4Ejksyj2BYj8KEhliVZ9ZnwuVt1PX1rTtrOCzQBFGf7x605riG3RYocYA7VFNdC3iLt98jgelAhby9W2jPOOPzrzzXtblvJfJibk8cVb1vVJJ5jEmSTxgUyx0dYP3svzSH9Kyk76I0iraszrLTRbxGST7570C2kvpxEnrya2JIHuWEaLitvTdHSxhLyY3mo5LlOVjA1m0j0+wcn7zBQPrmiqPivUBc3MNup4TOaK5ar97Q1p7al2kOKC1MzzTMhx4FNpx6ZpO1AWFGKvaTYPqd8kC5Cfedh/CveqA6Z9K77w5YfYIEVxieXDyeo9F/D+dVCHMxSdjRvtOgudOexZB5TR7NvoMYrO0GGW2sk06Z/8ASLX5Uc/xr2P19a05J9t4Uc4DDAqpew/MokyjZysgrsjtYzMjxZp0up2IZV23dsdyn1rGsbm31ewCyABx8rA9VYV1kmpRWsBF/IuQPlbua82nlGnak00eVtrpiSPQ9j+VaQ7MLGz4mtZb3wraef8AO8WUJ9drH+mKZ4RspV8Ua5eSJiJkeJGzncfPYn+Va+nyJq+kXULHIgZj+agiqfgq/F02swkYkgvZE+oPzf8AsxpSV5WDodWh2xYxyTT71jFoV0AdrPG6gjsSMD9TTB0HtWd4vvvsfhuUqfnZcL9e3/j22onsJHNfDy2D32p6gcEvPhWHoW3/AMmUfhXpsmO341wvgaD7PoK4HMkjtn2BwP0UV3W7K7s8YqZq1inuVrw7bZ/pX5A/Ha5834oeLWB66vPj8CB/Sv161F8Wsn0r8bvi1cfbfiT4oIPH9rXQ/KQ11YXS5lV2Q3Iji849wCK+8P2H/Ah0TwBqvjC6i23niK48qBmHItoSQMf70hc/8BFfCX2S4v5dO020QyXdy0cUSDqzsQqj8yK/XXwj4Yt/B3hXQvDdoAINJs4rUFR94qoDN+JyfxrfGz0UDKitbm9bJkZxTycsR/CKePlUKO9Y2tXcnmQaXaOVu7zPzjrFGPvSfXsPc+1eduzpQhlGoXDXRI+x2bER+kko4LfReg98+gqnPepZ2ct3K6ooDOzuwAVQMkknoAOc1d1NY7HT4bSBQkaqEVR2FfLv7Vvji8hstJ8BaRMI77XigmbPCxNKsSKfZnOSO4THQ1aslcRU8Y/tVW1xrT6b4L0KfxFPA2JLhg4hz2IVRkj0LFM9sisDVf2i/ECHPi7wbPpqFUlt2spJY2byg7qBG+Vdd5UttZioGSpFd9ofwSsPDempb6aiLY2KFpJZG/1m0ZeV27scFiT/ACFekeNPAHh3xd4Lt4LWW3utOvbZVimhYMuQMrMjDowbkHrx9a5nVc99jXlS66njHwP8Y6fa2ekaXqujy+Hb7UU83TY3ANpeq2WbyJV+ViSS204bngGvqPSI9sEOf+Wh3fhXxv8As/JbfEL4Z+JfBWvgtY6fqO2ykU4ezaRBKrRt/CUl3MuOmcdK92/Z78eX3jHwvdQ6u27WdAuZdMvX7PLGcb/+BDB/E10Uql7xIkup3viq6We4srYnKTXUSMPVQdzD8lx+NacMD38jzTMdh6AdzXn99dX2sfEjR9MsojJbWsEl9eS5+WEMdkYPucPgex7CvU4YhBGIweFHJ9a2dkiSFLaK3UtgZ65PauT1bUmnmMNqN7dMiuj1G5SSKWENgMNuaoWSWdrFtQDd69zWbuxrQw7LRpA4ml5c85Naws2cfMVWrUl1EvCpmrFnHLeuVCBU9cVNkNtkNvDFAuVXJ/vEVla9rItIGIPPpWnrk8emrgMDxz9a811W9e+m2g5Has6k7LQqCu7sotI887SuSS5zRU00P2aYxn+AD+VFcL3OlHSFqFOaaTmgVoYkmaQn1pM5pepAAyScAUhm14a08Xt75sgzDBhjnozdh/X8K7aNGS5L9vWs7SLSOySK03Ydfmf/AGmPU/0/CtuUBBmuuC5VbuYyd2Z+pRGRRIn3hUlrdR3sBil+8OxqQyJIrEMCB1xXLQaxFeuzRrsAOBngmtUrqwibxFpLyxB05aPlT/SuYv7ddW0iZYwFuEHA9GFd1bX6uvlTjKsOGrjNQCWerSSWzqYpDtZc8N9KtPuNGZ4B12O8t9Ts/u3kcWZV7gglf607wu72fjK7g/5Z3vmSD3ZCRWXBpC6N47bW7adfLv7WW1uYPVyA0cg98rg/WtZR9i1awu+8d/LGT/syHP8A7NVP4gPRXwi4/CuR8bXO/wDs+yU9SZWHsgLn9VT866u7OAmO9cBqbjUtX1WZDlLOGOzX/rpKQzfkix/99VnLoKO523hu2+zaLZqR9yJc/U8/1rcgffFHk8cg1TgQQ2CqPQD8qW2ctE3HCnP0pSVwDVjm0fHTFfjF4uk+1/ELxUAck6vdEfjKwr9m9XbFjJjoFr8WriTz/iDrknUNf3Eh/wC/jGtcP8SRnU+E+gP2V/B48afHfRZJYt9loSPqcvHAMYAj/wDIjIfwr9MlGWZj+tfIH7BfhX7NoHjDxXJH899dR6fA5/uRLvfH1aQf9819hooIHt1pYmfNUYUlaJWv7+DTLKe8uX2wwoWY+3+JrJ8MW888cuq3qbby+IbYf+WUQ+4n5cn3NZmryjxP4jh0lDnT7FhLdY6O46J9B/P6V1U0ot4ZG6BFJrK1l6muyMG/m+3ak8YP7uI18ofHnwje6/rnjLW7PI1Twv8A2VexsFLFLQxvmQKOSqTIGYD+EPWJ48/aa1fw98XLO30fVrebwgtxALspCrq4I/epuK7sg55B+let+I9TvGl0P4naPbzXFlFamz1qztfnklsS28SoB95ony2O6s3pXZi8FVw8Iua3VzKFSM726Gf4H+OGh3+kwXF5c21neTx5msbyZUwSOdpY7ZYz2ZSQQfXIrk/i1+0PofhrwdcWOhXVvNq0iG2t4bEAxWwYYyNvy5GflRec4JwATXp938APhh8WdAGq+F7+4s4LtTMr6HfGO2kkYfeaAhkUk9cKpr5d1P8AZd8V+HtWvWOnzSJExAvJ5DJhfXeeFH0xXlcqRvzOR1X7NmNI0R4ZSBdX0pu7nnIj4AVc/wCyoGT9a9G/Zq1GP/hG/iJ4jDBbXWfEFzcW7dmiHyhvxxXgd1q40qwufBHg+6XUdf1JPJ1DUbY7oNPhPDAOOC5GRxwM+vT6e+G3g6PQPDnhbwjCpFrjzJx/0yX5mz7k4H/Aq1oQd3Jjna1keofDzTZ4dOudVvIzHe6rL5+xuqQqNsSn/gPzY9XNdFqt95EZRD85q5uKq7KBkDAA9aprp4lkWSU85zit2ZGJFYXd+ATuUZySa0YtHWMDLEtWySB8qDpxxUb74/4QM9zzQO5Xi02GPDyEfSi8vks4SEwgA/Oobu+S3Bydze5rkNU1BrtyoY7c1EpWGo3M3XNTk1KZkQkjNR6VoplnQyD5Qe9X7S0hQbmwT71pxNgDaOlY8t3dmt7KyOQ1X5726P8A00YD6dKKjv8A/j6lH+2f50VyPdmqNrPNKOTTRTh1qjMeOtX9HQNq9irDKmZc5+tUBWtoEBuNWtwP4CXP4VUdXYT2O5vLQbzOr7WXnJqF9Q8yMBhn/aXkUa9bvqFhJbRyeW7YIOeDjsayYJZ7O1VZISrpxjqp+hruirrUxLSxyDMsMgJzytZj6ZE1y0lvtjlPLwv91vpUZ1+3SRvtEUtuQceYBx+lX49VtZUEheK4TsQPm/Sr1GZV3anJTdJE4GdhP8vWsXVbHzrbaM7gOo61t65qoNtPevDtgtoyVQda8u8XfHvw54F0QXl/bz3E0kqxRW8ADPM56KoNHMuoJPcydZ1t/DeqaYbp28tr2FNxPUM4X+telSf6Us394iK4Q++wf1U185X3xw8MfFLStUL6NLY6jpuZ0tLojdlckMCDzgqMjtxXsPhLxhbeINJ028hfcFBtpcdif3ifmrkf8BNHMrodrq56xdatb22iy6hcyiO3hiZ5HJ+6oGSfwAJ/CuS0C2lfw9pU88ZS61q8OoyoeqiQ5RT/ALsYQfhWJrMi+K7qx8JiRktLwie829Tbow3L9HI2/Td61o/Er4k+HfhrNBqGvXiQW1tC8kNtGQZp26BI07nkc8AdyKH8V+iJWh6hI2IUUn6020wXZCcAjNfOfw8/aw0vx54zuvDWpeHbzQrtE8yAyzrKHAGcMAoKnBz3B/n9FWRWRFnUgqwyCPSjeNxBrb7dOlI6BD1r8XLIiTxJr9wegml5/wB6Q/0zX7NeIpv+JPeMeqo2fyr8cPDOlT61rH9n26k3Gr6kLWMDuXkCD9Xq6CtNPtcmp8Nj9Uv2ZvDX/CLfA3wdavH5dxd2p1Cb1LTsZOf+Aso/CvRPFWuDw/o8k6EG6l/dwqf757/Qda0dM06HS7K1sLddttZxJBGvoqKFH6CvN9Vuj4v8WLBGS1jakxrjoQD8zfiRj8KwiueV2XFWNvwNpj2Omm7nJ865PmMT1I7f1P41ra+J7zR72K0R2nlQiNRwWPtV26K2tqkSjAOFAHanxksyKBwBj9atvXmB6n5M/EbwmPCclmzXTy3CHybnKBVjmK7nQnH3lY7cE9u1fdX7ON6L34ZaW6SBwpKgq2cYAqP4BxLNrfxW0u7ijmSDxHIfLmQOpDIMfKcivYY9N0/S8x2NhaWkZOSlvAka59cKAK9PFY2rVhGlV1a1v6mNOlGMnKOx5f4k+B+gXVzcaloV7qvhbVZ2Mks+hXRt0kb+80WChPuACa8m174D33iC7kt9f8e+KvEFop/49Lq/8uJvYqo5r6pmTcTvVNp7bQc1lOkUMjeVDChPVljUH88V53LFvY2seU+Afgxpfhkg29hBbWseCsES/ePqT3PuTXpvh/S5R4gu71mTy0t1gjjUZKktkknp0UcVbVi7qCST71saZD5FpJLjmZzj6Dj/ABq9EgZprIka7QRil85HIwc/SorfTpJvnc4B7VYKQ2Q3EhiOnpWLaAmQCNN74C9h61h6jq6LuCnJNVNU1aWViiE4PYVkG2lnPfHepY0u5Bc3MlyzHJINVYbMu5LVtQWPlrzTjCq8DrUMq5lLbNwq1tWFgwAZ+maltbLL5YVPqEotbUtnAB/pQu7Bvoeaaqoj1G6VTwJDRVWecz3E0h6uxOaK4W9ToR0Gaep9aQDFLnmmZi7/AErsvBsAWG4vXHU+Unvjk/0riS1eoaDapHo1go6eUHPuW5P860pL3iZ7DJYZ7lyRwtRyRy2gwWzntWlczGIhEAGe9Um2tOQ6liO+7FdsXcyKTpBOCJYk59OK5vV9EVJHltGkt2HSRBuU/UcV2TW4nlWOLbCMZJC5J/OkksY4vlkaSX6tgfkBT57Aeay67JZQGDVFR4JB5ZuIslDn+8DyteA/HX4JN4v0SK40e+a1vrOb7TCc/IT/ADH1FfW76VptxLtksIHVxtYONwI96z9c8GaNNA9stq0Ec64PkSMuPoOQPyobT0LUuh+WcGnwfDfxTZnxzpqa3DewSjZaTvHcQsxAMuf4u4GT3J617V4f+Lng34fWrzaPJrdzb3EaQ/ZdSCCBcfdLsoySOx46kd67v4sfAXSvDGtprU+ozarHqCiKKC7iUG2VRwA64yOp6ZyetcBJ8M9Ae32fZRhxk968yvivZT5Wj1MNgVVhzRZ654L8dvfJa60lnqU2rXaiR2gjjeJgRwqvvACAdMgH2rhfi58H/F/xh8awatZ31lDDLaJBNBNKzPAIycFcLhgd2cDHI79a6L9nfwuYfFtx4fivW/s23t2uokeMMY+QCgOfundn2r6eg0JNDu0nhkVsKeDGATn3Fd2HkqseZM4cTT9lPke58t/Cj9lS88D6zDrt7fS6jqBBRAqFI488ZOSSTjj2zX2FotnJZaXbW0hBkRcU62uw648sDv1q/bNvkYkdBWzVloc1zB8SusOiaoWbOy2Zz/3ya/M/9lPQBr/x08DW0iZitpZdTfP/AEzR5B/48Ur9FPGF66+GfELKMMun3Jzn0RsV8a/sJ6fDcfFvXLuRQZNP0QiLjpvliUn8h+tbRXLTlL5feZy1aR94+MNXbSNCl8p8XVxmKL1GerfgP6Vz/gDSPs9r9pdfmk4XP90VX8VStqfjGOxkO2CAJGoH+1gk/Xt+FdrbRJbQ7Y1AVFwBWMVyw9TV7WKuqynz4h1ANWobhE27tw4PUcdaydUY7kPc1pyYW2HHO3rTcdEiTxf4U24034v/ABatscT3dpdqPUPFjP5qa9Ru3IMhIORnFcbp8Cp8VNWZPleS0Usy8E4fjPrXQavPIrkB29Ktyc9X/VtBpW0JJrks8K44Yc81nzyhWc7gMHHNVXJZFJJJXgZNZ85KHI70bFpGvHcIkgbcxwMnArurK3HlQDGQkYwPwrkNBtE1JoY3O3zDgsBXbSP9niWKMYVRjryaipLZIlhcS+WNu7LfpWDdytLKyZzg1rqN5yxyapLaqzEknmpSsIoW9nEzlm5J9astEqjgU+eFY1yOoFUzKcN7UAhSgJPqKhwisS3JqFbp++OatWcQmf5qkodHM8hG1TtrG8aTNa6WuG5lfA/Ku3S3jtoCVUE4zXkvi/UJbq7W3biONmIGfpWVV2ixw1kc6CVU57AmimXBxazH/Yb+VFee3Y6kj//Z",snap={},tomb={},sync=null,pT=null,pushing=false,srcImg="",cropAR=4/3,formRem=false,editing=null,items=[],mode="add",pending=null;
-function load(){try{items=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){items=[]}}
-function hs(s){return s.length+":"+s.charCodeAt(10)+"."+s.charCodeAt(s.length>>1)+"."+s.charCodeAt(s.length-5)}
-function meta(it){return JSON.stringify([it.name||"",it.dci||"",it.dosage||"",it.form||"",it.lot||"",it.expiry||"",it.qty||0,it.iv||"",it.price||0,it.loc||"",it.who||""])}
-function store(){try{localStorage.setItem(KEY,JSON.stringify(items));localStorage.setItem("meds-snap",JSON.stringify(snap))}catch(e){}}
-function setSt(t){var e=$("sy");if(e)e.textContent=t}
-function tm(){return new Date().toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})}
-function ask(msg,yes){open('<h2 style="margin:0 0 12px">'+esc(msg)+'</h2><div class="row"><button class="d" id="cy">نعم</button><button id="cn">لا</button></div>');$("cn").onclick=close;$("cy").onclick=function(){close();yes()}}
-function save(){
-  items.forEach(function(it){it.iv=it.img?hs(it.img):(it.iv||"");if(sync&&snap[it.id]!==meta(it))it.ts=Date.now()});
-  store();if(sync)schedulePush()}
-function prep(){items.forEach(function(it){if(!it.ts)it.ts=Date.now()})}
-function merge(remote){
-  var chg=false,need=[];
-  Object.keys(remote).forEach(function(id){
-    if(tomb[id]&&Date.now()-tomb[id]<60000)return;
-    var r=remote[id],l=items.filter(function(i){return i.id===id})[0];
-    if(!l||(r.ts||0)>(l.ts||0)){
-      var n=Object.assign({},r);n.id=id;
-      if(l&&!r.img&&l.img&&l.iv===r.iv)n.img=l.img;
-      if(l)items[items.indexOf(l)]=n;else items.push(n);
-      snap[id]=meta(n);chg=true;
-      if(!n.img&&n.iv)need.push(id)}});
-  items=items.filter(function(i){if(!remote[i.id]&&snap[i.id]!==undefined){delete snap[i.id];chg=true;return false}return true});
-  if(chg){store();render()}
-  return need}
-function schedulePush(){clearTimeout(pT);pT=setTimeout(push,700)}
-async function push(){
-  pT=null;if(!sync)return;pushing=true;
-  try{
-    var ups=items.filter(function(it){return snap[it.id]!==meta(it)}),dels=Object.keys(snap).filter(function(id){return!items.some(function(i){return i.id===id})});dels.forEach(function(id){tomb[id]=Date.now()});
-    for(var i=0;i<ups.length;i++){var it=ups[i],pv=snap[it.id]?JSON.parse(snap[it.id])[7]:null;await sync.put(it,pv!==(it.iv||"")&&(it.img||pv));snap[it.id]=meta(it)}
-    for(var j=0;j<dels.length;j++){await sync.del(dels[j]);delete snap[dels[j]]}
-    store();setSt("🔄 متزامن · "+tm())
-  }catch(e){setSt("⚠️ تعذّرت المزامنة: "+(e&&e.message||""))}
-  pushing=false;
-  if(sync.lastRemote){var lr=sync.lastRemote;sync.lastRemote=null;merge(lr)}}
-function fbReq(p,m,b){return fetch(sync.base+p+".json",{method:m||"GET",body:b===undefined?undefined:JSON.stringify(b)}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
-function startFb(cfg){
-  sync={base:cfg.u+"/h/"+cfg.c,
-    put:async function(it,imgCh){var o=Object.assign({},it);delete o.img;await fbReq("/items/"+it.id,"PUT",o);if(imgCh){if(it.img)await fbReq("/img/"+it.id,"PUT",it.img);else await fbReq("/img/"+it.id,"DELETE")}},
-    del:async function(id){await fbReq("/items/"+id,"DELETE");await fbReq("/img/"+id,"DELETE")}};
-  prep();schedulePush();pull();
-  setInterval(function(){if(!document.hidden)pull()},20000);
-  document.addEventListener("visibilitychange",function(){if(!document.hidden)pull()})}
-async function pull(){
-  if(!sync||pT||pushing)return;
-  try{
-    var r=await fbReq("/items","GET")||{};Object.keys(r).forEach(function(k){r[k].id=k});
-    var need=merge(r);
-    for(var i=0;i<need.length;i++){var s=await fbReq("/img/"+need[i],"GET"),it=items.filter(function(x){return x.id===need[i]})[0];if(it&&s)it.img=s}
-    if(need.length){store();render()}
-    setSt("🔄 متزامن · "+tm())
-  }catch(e){setSt("⚠️ تعذّرت المزامنة: "+(e&&e.message||""))}}
-function applyLink(t){try{var m=t.match(/#s=([^\s]+)/),c=JSON.parse(atob(decodeURIComponent(m?m[1]:t.trim())));if(c.u&&c.c){localStorage.setItem("meds-cfg",JSON.stringify(c));return c}}catch(e){}return null}
-function openShare(){
-  var cfg=null;try{cfg=JSON.parse(localStorage.getItem("meds-cfg")||"null")}catch(e){}
-  if(!cfg){
-    open('<h2 style="margin:0 0 6px">مشاركة القائمة</h2><div class="msg">الصق رابط قاعدة بيانات Firebase (Realtime Database) ثم فعّل المزامنة.</div><input id="fu" dir="ltr" placeholder="https://اسم-المشروع-default-rtdb.firebaseio.com"><div class="row" style="margin-top:12px"><button class="p" id="fe">تفعيل المزامنة</button><button id="cx">إغلاق</button></div><div class="msg" id="fm"></div><label>لديك رابط مشاركة من شخص آخر؟ الصقه هنا</label><input id="fl" dir="ltr" placeholder="https://…#s=…"><div class="row" style="margin-top:12px"><button id="fk">ربط</button></div>');
-    $("cx").onclick=close;
-    $("fe").onclick=function(){var u=$("fu").value.trim().replace(/\/+$/,"");if(!/^https:\/\/[^\s]+$/.test(u)){$("fm").textContent="الرابط غير صحيح";return}var c={u:u,c:Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function(b){return("0"+b.toString(16)).slice(-2)}).join("")};localStorage.setItem("meds-cfg",JSON.stringify(c));startFb(c);openShare()};
-    $("fk").onclick=function(){var c=applyLink($("fl").value);if(!c){$("fm").textContent="الرابط غير صالح";return}startFb(c);close()};
-    return}
-  var link=location.origin+location.pathname+"#s="+encodeURIComponent(btoa(JSON.stringify(cfg)));
-  open('<h2 style="margin:0 0 6px">المشاركة مفعّلة ✅</h2><div class="msg">أرسل هذا الرابط لزوجتك. من يملك الرابط يستطيع رؤية القائمة وتعديلها.</div><input id="lk" value="'+esc(link)+'" readonly dir="ltr"><div class="row" style="margin-top:12px"><button class="p" id="cp">نسخ / إرسال</button><button id="cx">إغلاق</button></div><div class="row" style="margin-top:8px"><button class="d" id="off">إيقاف المزامنة على هذا الجهاز</button></div>');
-  $("cx").onclick=close;
-  $("cp").onclick=function(){if(navigator.share)navigator.share({url:link,title:"صيدلية البيت"}).catch(function(){});else{$("lk").select();document.execCommand("copy")}};
-  $("off").onclick=function(){if(confirm("إيقاف المزامنة؟ تبقى القائمة محفوظة على هذا الجهاز.")){localStorage.removeItem("meds-cfg");location.reload()}}}
-$("sh").onclick=openShare;
-function initSync(){
-  if(location.hash.indexOf("#s=")===0)applyLink(location.hash);
-  try{var cfg=JSON.parse(localStorage.getItem("meds-cfg")||"null");if(cfg&&cfg.u)startFb(cfg)}catch(e){}}
+<!-- شاشة قفل PIN -->
+<div class="lock-screen" id="lockScreen" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+  <div class="lock-box">
+    <div>
+      <h2 class="brand-title" id="lockTitle" style="font-size:1.5rem">صيدلية البيت مقفلة</h2>
+      <p class="muted" id="lockSub">أدخل رمز الدخول المكون من 4 أرقام</p>
+    </div>
+    <div class="pin-dots" id="pinDots"></div>
+    <div class="pin-error" id="pinError" role="alert"></div>
+    <div class="pin-pad" id="pinPad">
+      <button type="button" class="pin-key" data-key="1">1</button>
+      <button type="button" class="pin-key" data-key="2">2</button>
+      <button type="button" class="pin-key" data-key="3">3</button>
+      <button type="button" class="pin-key" data-key="4">4</button>
+      <button type="button" class="pin-key" data-key="5">5</button>
+      <button type="button" class="pin-key" data-key="6">6</button>
+      <button type="button" class="pin-key" data-key="7">7</button>
+      <button type="button" class="pin-key" data-key="8">8</button>
+      <button type="button" class="pin-key" data-key="9">9</button>
+      <button type="button" class="pin-key" data-key="clear">مسح</button>
+      <button type="button" class="pin-key" data-key="0">0</button>
+      <button type="button" class="pin-key" data-key="back">⌫</button>
+    </div>
+    <button type="button" class="btn ghost" id="lockCancelBtn" hidden>إلغاء</button>
+  </div>
+</div>
 
-function $(i){return document.getElementById(i)}
-function esc(s){var d=document.createElement("div");d.textContent=s==null?"":s;return d.innerHTML}
-function norm(s){return String(s||"").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g,"")}
-function endOf(ym){var p=String(ym||"").split("-");if(p.length<2)return null;return new Date(+p[0],+p[1],0,23,59,59)}
-function days(ym){var e=endOf(ym);return e?Math.floor((e-new Date())/864e5):null}
-function fmt(ym){var p=String(ym||"").split("-");return p.length<2?"—":p[1]+"/"+p[0]}
-function status(ym){var d=days(ym);if(d==null)return["b-o","غير معروف"];if(d<0)return["b-r","منتهي منذ "+Math.abs(d)+" يوم"];if(d<=90)return["b-o","ينتهي بعد "+d+" يوم"];return["b-g","صالح"]}
-function thumb(it){return it.img?'<img class="th" data-a="v" data-id="'+it.id+'" src="'+it.img+'">':'<div class="th ph" data-a="i" data-id="'+it.id+'">📷</div>'}
-function small(f){return new Promise(function(res,rej){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var m=360,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.72))};im.onerror=function(){rej(new Error("img"))};im.src=u})}
-function render(){
-  var q=norm($("srch").value),r=0,o=0,g=0,ER=[],EO=[],h="";
-  var arr=items.slice().sort(function(a,b){return String(a.expiry).localeCompare(String(b.expiry))});
-  arr.forEach(function(it){
-    var d=days(it.expiry);if(d!=null&&d<0){r+=it.qty;ER.push(it.name)}else if(d!=null&&d<=90){o+=it.qty;EO.push(it.name+" ("+d+" يوم)")}else g+=it.qty;
-    if(fl(it))return;if(q&&norm(it.name+it.dci+((cls(it)||{}).u||"")+((cls(it)||{}).g||"")).indexOf(q)<0)return;
-    var s=status(it.expiry);
-    h+='<div class="card">'+thumb(it)+'<div class="m" data-a="e" data-id="'+it.id+'"><div class="nm"><bdi>'+esc(it.name)+(it.dosage?" "+esc(it.dosage):"")+'</bdi></div><div class="dt">'+esc(it.dci||"")+(it.form?" · "+esc(it.form):"")+'</div>'+usesLine(it)+'<div class="dt">الصلاحية: '+fmt(it.expiry)+(it.lot?" · lot "+esc(it.lot):"")+'</div>'+metaLine(it)+dupLine(it)+'<div style="margin-top:6px"><span class="badge '+s[0]+'">'+s[1]+'</span></div></div>'+
-    '<div class="q"><button data-a="m" data-id="'+it.id+'">−</button><b>'+it.qty+'</b><button data-a="p" data-id="'+it.id+'">+</button></div></div>';
-  });
-  $("list").innerHTML=h||'<div class="empty">لا توجد أدوية بعد.<br>اضغط «مسح وإضافة» وصوّر ملصق العلبة.</div>';
-  $("al").innerHTML=(ER.length?'<div class="al s-r">⚠️ منتهية الصلاحية: '+esc(ER.join("، "))+'</div>':"")+(EO.length?'<div class="al s-o">⏳ تنتهي قريباً: '+esc(EO.join("، "))+'</div>':"");
-  $("al").innerHTML+=dupBanner();$("val").innerHTML=valHtml();fillF();
-  $("cR").textContent=r;$("cO").textContent=o;$("cG").textContent=g;
-}
-function open(html){$("pane").innerHTML=html;$("sheet").classList.add("show")}
-function close(){$("sheet").classList.remove("show");pending=null;editing=null}
-function form(d,isRem){
-  d=d||{};curImg=d.img||"";formRem=isRem;
-  return '<h2 style="margin:0 0 4px">'+(editing?"تعديل بيانات الدواء":isRem?"إزالة دواء":"تأكيد بيانات الدواء")+'</h2><div class="msg" id="fm"></div>'+'<div class="row" style="align-items:center"><div style="flex:none;max-width:110px">'+(curImg?'<img id="fImg" class="th" src="'+curImg+'">':'<div id="fImg" class="th ph">📷</div>')+'</div><div><button id="fP" style="width:100%">📷 صورة العلبة</button>'+(srcImg?'<button id="fC" style="width:100%;margin-top:6px">✂︎ ضبط الإطار</button>':'')+'</div></div>'+
-  '<label>اسم الدواء</label><input id="fN" value="'+esc(d.name)+'">'+
-  '<div class="row"><div><label>المادة الفعالة</label><input id="fD" value="'+esc(d.dci)+'"></div><div><label>الجرعة</label><input id="fG" value="'+esc(d.dosage)+'"></div></div>'+
-  '<div class="row"><div><label>الشكل</label><input id="fF" value="'+esc(d.form)+'"></div><div><label>رقم الدفعة (Lot)</label><input id="fL" value="'+esc(d.lot)+'"></div></div>'+
-  '<div class="row"><div><label>تاريخ الانتهاء</label><input type="month" id="fE" value="'+esc(d.expiry)+'"></div><div><label>عدد العلب</label><input type="number" min="1" id="fQ" value="'+(d.qty||1)+'"></div></div>'+
-  '<div class="row"><div><label>السعر (دج)</label><input type="number" min="0" step="0.01" id="fPr" value="'+(d.price||"")+'"></div><div><label>مكان التخزين</label><input id="fLo" list="dlLo" value="'+esc(d.loc)+'"></div></div><label>الفرد (لمن الدواء)</label><input id="fWh" list="dlWh" value="'+esc(d.who)+'">'+dls()+'<div class="row" style="margin-top:16px"><button class="p" id="ok">'+(editing?"حفظ":isRem?"إزالة":"إضافة")+'</button><button id="cx">إلغاء</button>'+(editing?'<button class="d" id="dl">حذف</button>':'')+'</div>';
-}
-function read(){return{name:$("fN").value.trim(),dci:$("fD").value.trim(),dosage:$("fG").value.trim(),form:$("fF").value.trim(),lot:$("fL").value.trim(),expiry:$("fE").value,qty:Math.max(1,parseInt($("fQ").value)||1),img:curImg,price:parseFloat($("fPr").value)||0,loc:$("fLo").value.trim(),who:$("fWh").value.trim()}}
-function find(d){
-  var n=norm(d.name),l=norm(d.lot);
-  var c=items.filter(function(i){return norm(i.name)===n&&norm(i.dosage)===norm(d.dosage)});
-  var x=c.filter(function(i){return l&&norm(i.lot)===l})[0]||c.filter(function(i){return i.expiry===d.expiry})[0]||c[0];
-  return x||null
-}
-function doAdd(d){
-  if(!d.name){return"أدخل اسم الدواء"}
-  var x=items.filter(function(i){return norm(i.name)===norm(d.name)&&norm(i.dosage)===norm(d.dosage)&&i.expiry===d.expiry})[0];
-  if(x){x.qty+=d.qty;if(d.img&&!x.img)x.img=d.img;if(d.price&&!x.price)x.price=d.price;if(d.loc&&!x.loc)x.loc=d.loc;if(d.who&&!x.who)x.who=d.who}else{d.id="m"+Date.now()+Math.floor(Math.random()*999);items.push(d)}
-  save();render();close();return""
-}
-function doEdit(d){if(!d.name)return"أدخل اسم الدواء";var it=editing;it.name=d.name;it.dci=d.dci;it.dosage=d.dosage;it.form=d.form;it.lot=d.lot;it.expiry=d.expiry;it.qty=d.qty;it.price=d.price;it.loc=d.loc;it.who=d.who;if(d.img)it.img=d.img;save();render();close();return""}
-function editItem(it){editing=it;srcImg="";open(form(it,false));wire(false)}
-function doRem(d){
-  var x=find(d);if(!x)return"هذا الدواء غير موجود في القائمة";
-  x.qty-=d.qty;if(x.qty<=0)items=items.filter(function(i){return i!==x});
-  save();render();close();return""
-}
-function wire(isRem){
-  $("cx").onclick=close;
-  $("fP").onclick=function(){imgCb=function(u){srcImg=u;editCrop()};$("imgf").value="";$("imgf").click()};
-  if($("fC"))$("fC").onclick=editCrop;
-  if($("dl"))$("dl").onclick=function(){var it=editing;ask("حذف "+it.name+" نهائيا؟",function(){items=items.filter(function(i){return i!==it});save();render()})};
-  $("ok").onclick=function(){var d=read();var e=editing?doEdit(d):isRem?doRem(d):doAdd(d);if(e){$("fm").textContent=e;$("fm").className="msg err"}}
-}
-function big(f){return new Promise(function(res,rej){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.85))};im.onerror=function(){rej(new Error("img"))};im.src=u})}
-function cut(src,x,y,w,h){return new Promise(function(res){var im=new Image();im.onload=function(){var k=480/Math.max(w,h),c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(im,x,y,w,h,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.8))};im.src=src})}
-function sq(src){return new Promise(function(res){var im=new Image();im.onload=function(){var cw=im.width,ch=im.height;var a=cropAR||4/3;if(cw/ch>a)cw=ch*a;else ch=cw/a;cut(src,(im.width-cw)/2,(im.height-ch)/2,cw,ch).then(res)};im.src=src})}
-function ratioBtns(){return '<div class="seg">'+[[0,"حر"],[4/3,"4:3"],[1,"مربع"],[3/4,"3:4"]].map(function(r){return '<button data-r="'+r[0]+'"'+(Math.abs((cropAR||0)-r[0])<.01?' class="on"':'')+'>'+r[1]+'</button>'}).join("")+'</div>'}
-function cropper(src,done,cancel){
-  var im=new Image();
-  im.onload=function(){
-    var IW=im.width,IH=im.height,SW=Math.min(340,window.innerWidth-48),fit=Math.min(SW/IW,SW/IH),vz=fit,vx=(SW-IW*vz)/2,vy=(SW-IH*vz)/2,P={},last=0,mode=null,R={x:0,y:0,w:IW,h:IH};
-    var HS=["nw","n","ne","e","se","s","sw","w"],hp={nw:[0,0],n:[.5,0],ne:[1,0],e:[1,.5],se:[1,1],s:[.5,1],sw:[0,1],w:[0,.5]};
-    open('<h2 style="margin:0 0 6px">ضبط إطار الصورة</h2><div class="msg">اسحب الحواف والزوايا لتغيير الإطار، واسحب داخله لتحريكه، واسحب خارجه لتحريك الصورة. كبّر أو صغّر بإصبعين أو بالمنزلق.</div>'+ratioBtns()+'<div id="cv" style="width:'+SW+'px;height:'+SW+'px;margin:0 auto;position:relative;overflow:hidden;border-radius:12px;background:#222;touch-action:none"><img id="ci" src="'+src+'" style="position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;width:'+IW+'px;height:'+IH+'px;pointer-events:none"><div id="rc" style="position:absolute;border:2px solid #fff;box-shadow:0 0 0 999px rgba(0,0,0,.5);box-sizing:border-box;background-image:linear-gradient(rgba(255,255,255,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.35) 1px,transparent 1px);background-size:33.33% 33.33%">'+HS.map(function(h){return '<i data-h="'+h+'" style="position:absolute;width:32px;height:32px;margin:-16px 0 0 -16px;left:'+hp[h][0]*100+'%;top:'+hp[h][1]*100+'%;display:flex;align-items:center;justify-content:center"><b style="width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.4)"></b></i>'}).join("")+'</div></div><input type="range" id="zm" min="50" max="400" value="100" style="margin:14px 0;padding:0"><div class="row"><button id="rt">↻ تدوير</button><button class="p" id="ok2">تم</button><button id="cx2">إلغاء</button></div>');
-    var cv=$("cv"),ci=$("ci"),rc=$("rc"),zm=$("zm");
-    function draw(){ci.style.transform="translate("+vx+"px,"+vy+"px) scale("+vz+")";rc.style.left=vx+R.x*vz+"px";rc.style.top=vy+R.y*vz+"px";rc.style.width=R.w*vz+"px";rc.style.height=R.h*vz+"px";zm.value=Math.round(vz/fit*100)}
-    function lock(a){var w=R.w,h=R.h,cx=R.x+w/2,cy=R.y+h/2;if(w/h>a)w=h*a;else h=w/a;R={x:cx-w/2,y:cy-h/2,w:w,h:h}}
-    (function(){var a=cropAR||4/3,w=IW*.9,h=IH*.9;if(w/h>a)w=h*a;else h=w/a;R={x:(IW-w)/2,y:(IH-h)/2,w:w,h:h}})();
-    document.querySelectorAll(".seg button[data-r]").forEach(function(b){b.onclick=function(){cropAR=parseFloat(b.dataset.r);if(cropAR)lock(cropAR);document.querySelectorAll(".seg button[data-r]").forEach(function(x){x.className=x===b?"on":""});draw()}});
-    function resize(h,dx,dy){
-      var L=R.x,T=R.y,Rr=R.x+R.w,B=R.y+R.h,mn=24/vz,a=cropAR,cx=(L+Rr)/2,cy=(T+B)/2;
-      if(/w/.test(h))L=Math.min(Rr-mn,Math.max(0,L+dx));
-      if(/e/.test(h))Rr=Math.max(L+mn,Math.min(IW,Rr+dx));
-      if(/n/.test(h))T=Math.min(B-mn,Math.max(0,T+dy));
-      if(/s/.test(h))B=Math.max(T+mn,Math.min(IH,B+dy));
-      if(a){var hz=/[ew]/.test(h),vt=/[ns]/.test(h),w=Rr-L,hh=B-T;
-        if(hz){hh=w/a;if(vt){if(/n/.test(h))T=B-hh;else B=T+hh}else{T=cy-hh/2;B=T+hh}}
-        else{w=hh*a;L=cx-w/2;Rr=L+w}
-        if(L<0||T<0||Rr>IW||B>IH)return}
-      R={x:L,y:T,w:Rr-L,h:B-T}}
-    cv.onpointerdown=function(e){cv.setPointerCapture(e.pointerId);P[e.pointerId]=[e.clientX,e.clientY];last=0;if(Object.keys(P).length===1){var t=e.target.closest("i[data-h]");mode=t?t.dataset.h:(e.target.closest("#rc")?"move":"pan")}};
-    cv.onpointermove=function(e){
-      if(!P[e.pointerId])return;
-      var ids=Object.keys(P),o=P[e.pointerId],dx=e.clientX-o[0],dy=e.clientY-o[1];P[e.pointerId]=[e.clientX,e.clientY];
-      if(ids.length>1){var a=P[ids[0]],b=P[ids[1]],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
-        if(last){var nz=Math.min(fit*4,Math.max(fit*.5,vz*d/last)),r=nz/vz,bb=cv.getBoundingClientRect(),px=(a[0]+b[0])/2-bb.left,py=(a[1]+b[1])/2-bb.top;vx=px-(px-vx)*r;vy=py-(py-vy)*r;vz=nz}
-        last=d}
-      else if(mode==="pan"){vx+=dx;vy+=dy}
-      else if(mode==="move"){R.x=Math.min(IW-R.w,Math.max(0,R.x+dx/vz));R.y=Math.min(IH-R.h,Math.max(0,R.y+dy/vz))}
-      else if(mode)resize(mode,dx/vz,dy/vz);
-      draw()};
-    cv.onpointerup=cv.onpointercancel=function(e){delete P[e.pointerId];last=0;mode=null};
-    zm.oninput=function(){var nz=fit*zm.value/100,r=nz/vz,c=SW/2;vx=c-(c-vx)*r;vy=c-(c-vy)*r;vz=nz;draw()};
-    $("rt").onclick=function(){var c=document.createElement("canvas");c.width=im.height;c.height=im.width;var g=c.getContext("2d");g.translate(c.width,0);g.rotate(Math.PI/2);g.drawImage(im,0,0);var u=c.toDataURL("image/jpeg",.85);srcImg=u;cropper(u,done,cancel)};
-    $("ok2").onclick=function(){cut(src,R.x,R.y,R.w,R.h).then(done)};
-    $("cx2").onclick=cancel;
-    draw()};
-  im.src=src}
-function editCrop(){var d=read();cropper(srcImg,function(r){d.img=r;open(form(d,formRem));wire(formRem)},function(){open(form(d,formRem));wire(formRem)})}
-function attach(it){imgCb=function(u){srcImg=u;cropper(u,function(r){it.img=r;save();render();close()},close)};$("imgf").value="";$("imgf").click()}
-function view(it){open('<img src="'+it.img+'" style="width:100%;border-radius:12px"><div class="row" style="margin-top:12px"><button id="chg">تغيير الصورة</button><button class="p" id="cx">إغلاق</button></div>');$("cx").onclick=close;$("chg").onclick=function(){close();attach(it)}}
-function manual(){srcImg="";editing=null;open(form({},false));wire(false)}
-function shrink(f){return new Promise(function(res,rej){
-  var u=URL.createObjectURL(f),im=new Image();
-  im.onload=function(){var m=1400,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?res(b):rej(new Error("img"))},"image/jpeg",.85)};
-  im.onerror=function(){rej(new Error("img"))};im.src=u})}
-var worker=null;
-function parse(t){
-  var L=t.split(/\n/).map(function(x){return x.trim()}).filter(Boolean),d={name:"",dci:"",dosage:"",form:"",lot:"",expiry:"",qty:1};
-  var ds=[],m,re=/(\d{1,2})\s*[\/\-.]\s*(20\d{2}|\d{2})\b/g;
-  while((m=re.exec(t))){var mo=+m[1],y=m[2].length===2?2000+ +m[2]:+m[2];if(mo>=1&&mo<=12)ds.push(y*100+mo)}
-  var ex=t.match(/(?:EXP|PER|P[e\u00e9]remption)\w*\s*[:.]?\s*(\d{1,2})\s*[\/\-.]\s*(20\d{2}|\d{2})/i);
-  var v=ex?(+(ex[2].length===2?2000+ +ex[2]:+ex[2]))*100+ +ex[1]:(ds.length?Math.max.apply(null,ds):0);
-  if(v)d.expiry=Math.floor(v/100)+"-"+("0"+(v%100)).slice(-2);
-  var lo=t.match(/\bLOT\s*[:.]?\s*([A-Z0-9]{2,})/i);if(lo)d.lot=lo[1];
-  var dz=t.match(/(\d+(?:[.,]\d+)?)\s*(mg|g|ml|%|\u00b5g|ui)\b/i);if(dz)d.dosage=dz[1]+" "+dz[2];
-  var dc=t.match(/DCI\s*[:.]?\s*([A-Za-z\u00c0-\u00ff]+)/i);if(dc)d.dci=dc[1];
-  var fm=t.match(/(comprim[e\u00e9]s?[^\n,]*|g[e\u00e9]lules?|gel\s+\w+|pommade|sirop|solution[^\n,]*|suppositoires?|poudre[^\n,]*)/i);if(fm)d.form=fm[1].trim();
-  var vi=-1;L.forEach(function(x,i){if(vi<0&&/vignette/i.test(x))vi=i});
-  var cand=(vi>=0?L.slice(vi+1,vi+4):L).filter(function(x){return /^[A-Za-z][A-Za-z0-9 \-]{2,}$/.test(x)&&!/vignette|labor|inpha|prix|ppa|lot|fab|exp/i.test(x)});
-  var pp=t.match(/PPA\s*[:=]?\s*(\d+[.,]\d+)/i);if(pp)d.price=parseFloat(pp[1].replace(",","."));if(cand[0])d.name=cand[0].replace(/\s+\d+\s*(mg|g)?$/i,"");
-  return d}
-var PROMPT='هذه صورة علبة دواء (غالبا جزائرية، عليها ملصق vignette). استخرج البيانات وأعد JSON فقط بالشكل: {"name":"الاسم التجاري بحروف لاتينية","dci":"المادة الفعالة","dosage":"مثل 500 mg","form":"الشكل مثل comprimé","lot":"رقم الدفعة LOT","expiry":"YYYY-MM","price":"السعر PPA بالدينار رقماً فقط مثل 96.19"}. تاريخ الانتهاء هو الحقل EXP أو PER وليس FAB (تاريخ الصنع). إن كان مكتوبا 03/2029 أو 03/29 فالنتيجة 2029-03. إن لم تجد قيمة اتركها نصا فارغا ولا تخمن.';
-function b64(b){return new Promise(function(res){var r=new FileReader();r.onload=function(){res(r.result.split(",")[1])};r.readAsDataURL(b)})}
-async function gem(b,k){
-  var pick=localStorage.getItem("gmodel"),ms=[pick,"gemini-3.6-flash","gemini-2.5-flash","gemini-3.8-flash"].filter(function(x,i,a){return x&&a.indexOf(x)===i});
-  var data=await b64(b),last="خطأ من Gemini",body=JSON.stringify({contents:[{parts:[{text:PROMPT},{inline_data:{mime_type:"image/jpeg",data:data}}]}],generationConfig:{responseMimeType:"application/json",temperature:0}});
-  for(var i=0;i<ms.length;i++){
-    for(var t=0;t<2;t++){
-      var r,j;
-      try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+ms[i]+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":k},body:body});j=await r.json().catch(function(){return{}})}
-      catch(e){last="تعذّر الاتصال بخوادم Google عبر "+ms[i]+" ("+(e&&e.message||"network")+")";await new Promise(function(z){setTimeout(z,1500)});continue}
-      if(r.ok){
-        var tx=j.candidates[0].content.parts[0].text,d=JSON.parse(tx.replace(/```json|```/g,""));
-        d.qty=1;d.price=parseFloat(String(d.price||"").replace(",","."))||0;d.name=d.name||"";d.expiry=/^\d{4}-\d{2}$/.test(d.expiry||"")?d.expiry:"";return d}
-      last=(j.error&&j.error.message)||last;
-      if(r.status===400||r.status===401||r.status===403)throw{message:last};
-      if(r.status===404)break;
-      await new Promise(function(z){setTimeout(z,1500)});
-    }
-  }
-  throw{message:last+" — إن تكرر: عطّل VPN/Private Relay/حاجب الإعلانات، أو بدّل بين Wi‑Fi والبيانات، ثم أعد المحاولة."}}
-async function scan(f){
-  open('<h2 style="margin:0">\u062c\u0627\u0631\u064a \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0645\u0644\u0635\u0642\u2026</h2><div class="msg" id="pg">\u062a\u062d\u0645\u064a\u0644 \u0645\u062d\u0631\u0643 \u0627\u0644\u0642\u0631\u0627\u0621\u0629 (\u0623\u0648\u0644 \u0645\u0631\u0629 \u0642\u062f \u062a\u0633\u062a\u063a\u0631\u0642 \u0648\u0642\u062a\u0627\u064b)</div>');
-  try{
-    var bl=await shrink(f),d,gk=localStorage.getItem("gkey");
-    if(gk){d=await gem(bl,gk)}else{
-      if(!window.Tesseract)throw{message:"تعذّر تحميل محرك OCR. أضف مفتاح Gemini أو اتصل بالإنترنت."};
-      if(!worker)worker=await Tesseract.createWorker("fra");
-      var r=await worker.recognize(bl);d=parse(r.data.text||"")}
-    srcImg=await big(f).catch(function(){return""});d.img=srcImg?await sq(srcImg):"";open(form(d,mode==="rem"));wire(mode==="rem");
-    if(!d.expiry||!d.name){$("fm").textContent="\u0631\u0627\u062c\u0639 \u0627\u0644\u062d\u0642\u0648\u0644 \u0648\u0623\u0643\u0645\u0644 \u0645\u0627 \u0644\u0645 \u064a\u0642\u0631\u0623\u0647 \u0627\u0644\u062a\u0637\u0628\u064a\u0642.";$("fm").className="msg err"}
-  }catch(e){
-    open('<h2 style="margin:0 0 6px">\u062a\u0639\u0630\u0651\u0631\u062a \u0627\u0644\u0642\u0631\u0627\u0621\u0629</h2><div class="msg err">'+esc((e&&e.message)||"\u062e\u0637\u0623")+'</div><div class="row"><button class="p" id="mn">\u0625\u062f\u062e\u0627\u0644 \u064a\u062f\u0648\u064a</button><button id="cx">\u0625\u063a\u0644\u0627\u0642</button></div>');
-    $("cx").onclick=close;$("mn").onclick=manual}
-}
-$("bAdd").onclick=function(){mode="add";$("file").value="";$("file").click()};
-$("bRem").onclick=function(){mode="rem";$("file").value="";$("file").click()};
-$("bMan").onclick=manual;
-$("file").onchange=function(){if(this.files[0])scan(this.files[0])};
-$("srch").oninput=render;
-$("imgf").onchange=function(){var f=this.files[0];if(f&&imgCb)big(f).then(function(u){imgCb(u)}).catch(function(){alert("تعذّر قراءة الصورة")})};
-$("sheet").onclick=function(e){if(e.target===this)close()};
-$("list").onclick=function(e){
-  var b=e.target.closest("[data-a]");if(!b)return;
-  var it=items.filter(function(i){return i.id===b.dataset.id})[0];if(!it)return;
-  if(b.dataset.a==="e"){editItem(it);return}if(b.dataset.a==="v"){view(it);return}if(b.dataset.a==="i"){attach(it);return}if(b.dataset.a==="p")it.qty++;else{if(it.qty<=1){ask("إزالة "+it.name+" من القائمة؟",function(){items=items.filter(function(i){return i!==it});save();render()});return}it.qty--}
-  save();render()
-};
-function icsText(){
-  var n=new Date(),p=function(x){return("0"+x).slice(-2)},st=""+n.getUTCFullYear()+p(n.getUTCMonth()+1)+p(n.getUTCDate())+"T"+p(n.getUTCHours())+p(n.getUTCMinutes())+"00Z",L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//meds//AR","CALSCALE:GREGORIAN"],c=0;
-  items.forEach(function(it){
-    var e=endOf(it.expiry);if(!e||e<n)return;c++;
-    var nx=new Date(e.getFullYear(),e.getMonth(),e.getDate()+1),f=function(d){return""+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())},t="انتهاء صلاحية: "+it.name+(it.dosage?" "+it.dosage:"");
-    L.push("BEGIN:VEVENT","UID:"+it.id+"@meds","DTSTAMP:"+st,"DTSTART;VALUE=DATE:"+f(e),"DTEND;VALUE=DATE:"+f(nx),"SUMMARY:"+t,"DESCRIPTION:"+(it.lot?"Lot "+it.lot:"")+" يُنصح بالتخلص من الدواء بعد هذا التاريخ.");
-    [["-P30D","بعد 30 يوما"],["-P7D","بعد 7 أيام"],["PT9H","اليوم"]].forEach(function(a){L.push("BEGIN:VALARM","TRIGGER:"+a[0],"ACTION:DISPLAY","DESCRIPTION:"+t+" ("+a[1]+")","END:VALARM")});
-    L.push("END:VEVENT")});
-  L.push("END:VCALENDAR");return c?L.join("\r\n"):""}
-$("ics").onclick=function(){var t=icsText();if(!t){alert("لا توجد أدوية بتواريخ انتهاء قادمة.");return}var u=URL.createObjectURL(new Blob([t],{type:"text/calendar"})),l=document.createElement("a");l.href=u;l.download="medicines-expiry.ics";l.click();setTimeout(function(){URL.revokeObjectURL(u)},1000)};
-function stOf(ym){var d=days(ym);if(d==null)return["#68766f","#eef1ef","غير معروف"];if(d<0)return["#c0392b","#fbe9e6","منتهي"];if(d<=90)return["#c77a0a","#fdf1de","ينتهي بعد "+d+" يوم"];return["#17795c","#e4f3ee","صالح"]}
-async function buildPdf(){
-  var list=items.slice().sort(function(a,b){return String(a.expiry||"9999").localeCompare(String(b.expiry||"9999"))});
-  var W=794,H=1123,wrap=document.createElement("div"),pages=[],cnt=[0,0,0,0];
-  wrap.style.cssText="position:absolute;left:-10000px;top:0";document.body.appendChild(wrap);
-  list.forEach(function(it){var d=days(it.expiry);if(d==null)cnt[3]++;else if(d<0)cnt[0]++;else if(d<=90)cnt[1]++;else cnt[2]++});
-  var F="font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;direction:"+(LANG==="ar"?"rtl":"ltr")+";color:#1d2b25;";
-  var dt=new Date().toLocaleDateString("fr-FR");
-  function chip(n,t,c,b){return '<div style="flex:1;background:'+b+';color:'+c+';border-radius:12px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:800">'+n+'</div><div style="font-size:12px">'+t+'</div></div>'}
-  var HEAD='<div style="background:#17795c;color:#fff;border-radius:14px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center"><div style="display:flex;align-items:center;gap:12px">'+(AV?'<img src="'+AV+'" style="width:66px;height:78px;border-radius:12px;object-fit:cover;object-position:top;border:3px solid #fff">':'')+'<div><div style="font-size:26px;font-weight:800">صيدلية البيت — قائمة الأدوية</div><div style="font-size:13px;opacity:.9;margin-top:4px">تاريخ التقرير: <bdi>'+dt+'</bdi></div></div></div><div style="text-align:center"><div style="font-size:34px;font-weight:800">'+list.length+'</div><div style="font-size:12px">دواء</div></div></div><div style="display:flex;gap:8px;margin:12px 0">'+chip(cnt[2],"صالحة","#17795c","#e4f3ee")+chip(cnt[1],"تنتهي خلال 90 يوماً","#c77a0a","#fdf1de")+chip(cnt[0],"منتهية","#c0392b","#fbe9e6")+chip(cnt[3],"بلا تاريخ","#68766f","#eef1ef")+'</div>'+(valHtml()?'<div style="margin:0 0 10px;font-size:13px">'+valHtml()+'</div>':'');
-  var cs='padding:0 6px;text-align:center;';
-  var COLS='<div style="display:flex;align-items:center;background:#f1f4f2;border-radius:8px;padding:7px 10px;font-size:11px;color:#5b6a63;font-weight:700"><div style="width:96px;'+cs+'">الصورة</div><div style="flex:1;padding:0 6px">الدواء</div><div style="width:84px;'+cs+'">الدفعة</div><div style="width:84px;'+cs+'">الانتهاء</div><div style="width:46px;'+cs+'">العدد</div><div style="width:112px;'+cs+'">الحالة</div></div>';
-  function row(it){
-    var ml=[it.loc?"📍 "+it.loc:"",it.who?"👤 "+it.who:"",it.price?"💰 "+fnum(it.price)+" دج":""].filter(Boolean).join(" · "),c=cls(it),s=stOf(it.expiry),ex=it.expiry?fmt(it.expiry):"—";
-    var im=it.img?'<img src="'+it.img+'" style="height:64px;max-width:92px;border-radius:7px;object-fit:cover">':'<div style="height:64px;width:64px;border-radius:7px;background:#eef1ef;margin:0 auto"></div>';
-    return '<div style="display:flex;align-items:center;padding:8px 10px;border-bottom:1px solid #e4e9e6;min-height:78px"><div style="width:96px;text-align:center">'+im+'</div><div style="flex:1;padding:0 6px"><div style="font-size:15px;font-weight:800"><bdi>'+esc(it.name)+(it.dosage?" "+esc(it.dosage):"")+'</bdi></div><div style="font-size:12px;color:#5b6a63;margin-top:3px"><bdi>'+esc([it.dci,it.form].filter(Boolean).join(" · "))+'</bdi></div>'+(c?'<div style="font-size:12px;color:#17795c;font-weight:700;margin-top:3px"><bdi>'+esc(c.u)+'</bdi></div>':'')+(ml?'<div style="font-size:11px;color:#5b6a63;margin-top:3px"><bdi>'+esc(ml)+'</bdi></div>':'')+'</div><div style="width:84px;font-size:12px;'+cs+'"><bdi>'+esc(it.lot||"—")+'</bdi></div><div style="width:84px;font-size:14px;font-weight:800;'+cs+'"><bdi>'+ex+'</bdi></div><div style="width:46px;font-size:14px;'+cs+'">'+(it.qty||1)+'</div><div style="width:112px;'+cs+'"><span style="display:inline-block;background:'+s[1]+';color:'+s[0]+';border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700">'+s[2]+'</span></div></div>'}
-  function np(first){var p=document.createElement("div");p.style.cssText="width:"+W+"px;height:"+H+"px;box-sizing:border-box;padding:34px 36px 56px;background:#fff;position:relative;overflow:hidden;"+F;p.innerHTML=(first?HEAD:"")+COLS;wrap.appendChild(p);pages.push(p);return p}
-  var p=np(true);
-  list.forEach(function(it){
-    p.insertAdjacentHTML("beforeend",row(it));var r=p.lastElementChild;
-    if(r.getBoundingClientRect().bottom-p.getBoundingClientRect().top>H-60){r.remove();p=np(false);p.insertAdjacentHTML("beforeend",row(it))}});
-  pages.forEach(function(pg,i){pg.insertAdjacentHTML("beforeend",'<div style="position:absolute;bottom:20px;left:36px;right:36px;display:flex;justify-content:space-between;font-size:11px;color:#8a9892;border-top:1px solid #e4e9e6;padding-top:8px"><span>صيدلية البيت</span><span><bdi>'+(i+1)+' / '+pages.length+'</bdi></span></div>')});
-  await Promise.all(Array.from(wrap.querySelectorAll("img")).map(function(i){return i.decode?i.decode().catch(function(){}):0}));
-  var pdf=new window.jspdf.jsPDF({unit:"pt",format:"a4"});
-  for(var i=0;i<pages.length;i++){var c=await html2canvas(pages[i],{scale:2,backgroundColor:"#ffffff",useCORS:true});if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,595.28,841.89)}
-  wrap.remove();return pdf.output("blob")}
-$("pdf").onclick=async function(){
-  if(!items.length){alert("القائمة فارغة.");return}
-  if(!window.html2canvas||!window.jspdf){alert("تعذّر تحميل أداة PDF. تحقق من الاتصال بالإنترنت ثم أعد فتح الصفحة.");return}
-  open('<h2 style="margin:0 0 6px">جاري إنشاء ملف PDF…</h2><div class="msg">قد يستغرق ذلك لحظات.</div>');
-  var blob;
-  try{blob=await buildPdf()}catch(e){open('<h2 style="margin:0 0 6px">تعذّر إنشاء الملف</h2><div class="msg err">'+esc(e&&e.message||"")+'</div><div class="row"><button id="cx">إغلاق</button></div>');$("cx").onclick=close;return}
-  open('<h2 style="margin:0 0 6px">الملف جاهز ✅</h2><div class="msg">'+Math.round(blob.size/1024)+' KB</div><div class="row" style="margin-top:12px"><button class="p" id="psv">حفظ / مشاركة</button><button id="cx">إغلاق</button></div>');
-  $("cx").onclick=close;
-  $("psv").onclick=function(){var f=new File([blob],"medicines-list.pdf",{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"قائمة الأدوية"}).catch(function(){})}else{var u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download="medicines-list.pdf";l.click();setTimeout(function(){URL.revokeObjectURL(u)},1500)}}
-};
-function showAv(){$("avw").innerHTML=AV?'<img class="av" src="'+AV+'">':'<div class="av">👤</div>'}
-function pickAv(){imgCb=function(u){var old=cropAR;cropAR=1;cropper(u,function(r){cropAR=old;AV=r;try{localStorage.setItem("meds-av",AV)}catch(e){}showAv();close()},function(){cropAR=old;close()})};$("imgf").value="";$("imgf").click()}
-$("avw").onclick=function(){
-  if(!AV){pickAv();return}
-  open('<img src="'+AV+'" style="width:70%;display:block;margin:0 auto;border-radius:18px"><div class="row" style="margin-top:14px"><button id="avc">تغيير الصورة</button><button id="avr">الافتراضية</button><button class="d" id="avd">إزالة</button><button id="cx">إغلاق</button></div>');
-  $("cx").onclick=close;$("avc").onclick=function(){close();pickAv()};$("avr").onclick=function(){try{localStorage.removeItem("meds-av")}catch(e){}AV=DEF;showAv();close()};$("avd").onclick=function(){AV="";try{localStorage.setItem("meds-av","-")}catch(e){}showAv();close()}};
-async function aiJson(p,imgs){
-  var k=localStorage.getItem("gkey");if(!k)throw{message:"أضف مفتاح Gemini من زر ⚙︎ أولاً لاستعمال هذه الميزة"};
-  var pick=localStorage.getItem("gmodel"),ms=[pick,"gemini-3.6-flash","gemini-2.5-flash","gemini-3.8-flash"].filter(function(x,i,a){return x&&a.indexOf(x)===i}),last="خطأ من Gemini",body;var parts=[{text:p}];if(imgs)for(var q=0;q<imgs.length;q++)parts.push({inline_data:{mime_type:"image/jpeg",data:await b64(imgs[q])}});body=JSON.stringify({contents:[{parts:parts}],generationConfig:{responseMimeType:"application/json",temperature:.2}});
-  for(var i=0;i<ms.length;i++){
-    try{
-      var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+ms[i]+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":k},body:body}),j=await r.json().catch(function(){return{}});
-      if(r.ok)return JSON.parse(j.candidates[0].content.parts[0].text.replace(/```json|```/g,""));
-      last=(j.error&&j.error.message)||last;
-      if(r.status===400||r.status===401||r.status===403)throw{message:last,fatal:1}
-    }catch(e){if(e&&e.fatal)throw e;last=(e&&e.message)||last;await new Promise(function(z){setTimeout(z,1200)})}}
-  throw{message:last}}
-var GRP=["ألم وحمى","حساسية","المعدة والهضم","الجلد والفطريات","عدوى (مضادات حيوية)","الجهاز التنفسي والسعال","فيتامينات ومكملات","أخرى"];
-var DICT=[
-[/parac[eé]tamol|doliprane|paralgan|sabramol|efferalgan|dafalgan/i,["ألم وحمى","مسكن للألم وخافض للحرارة","لا تجمعه مع دواء آخر يحتوي باراسيتامول، والإفراط يضر الكبد"]],
-[/ibuprof[eè]ne|xydol|brufen|advil|nurofen/i,["ألم وحمى","مضاد التهاب ومسكن وخافض للحرارة","يؤخذ مع الأكل، ويتجنب في قرحة المعدة والحمل وأمراض الكلى إلا بإذن الطبيب"]],
-[/aspirin|ac[ei]de ac[eé]tylsalicylique|aspegic/i,["ألم وحمى","مسكن وخافض للحرارة ومميّع للدم","لا يعطى للأطفال دون استشارة الطبيب، وقد يهيّج المعدة"]],
-[/om[eé]prazole|pantoprazole|[eé]som[eé]prazole|zimor|mopral/i,["المعدة والهضم","يخفف حموضة المعدة والارتجاع وقرحة المعدة","للاستعمال لمدة محددة بتوجيه طبي"]],
-[/smecta|diosmectite|spasfon|phloroglucinol|domp[eé]ridone|lop[eé]ramide/i,["المعدة والهضم","للإسهال أو التقلصات أو الغثيان حسب الدواء","إن استمرت الأعراض أكثر من يومين راجع الطبيب"]],
-[/desloratadine|loratadine|c[eé]tirizine|deslor|aerius|clarityne|zyrtec/i,["حساسية","مضاد للهستامين لأعراض الحساسية والرشح التحسسي والحكة","قد يسبب نعاساً خفيفاً عند بعض الأشخاص"]],
-[/miconazole|daktazol|clotrimazole|fluconazole|k[eé]toconazole/i,["الجلد والفطريات","مضاد فطري لفطريات الفم أو الجلد حسب شكل الدواء","قد يتداخل مع بعض الأدوية مثل مميعات الدم، استشر الصيدلي"]],
-[/b[eé]tam[eé]thasone|betasone|hydrocortisone|clobetasol|diprosone/i,["الجلد والفطريات","كورتيكوستيرويد موضعي لالتهاب الجلد والأكزيما والحكة","لا يوضع على الوجه أو لمدة طويلة أو على جلد مصاب بعدوى إلا بإشراف الطبيب"]],
-[/amoxicilline|augmentin|azithromycine|ciprofloxacine|clarithromycine|c[eé]fixime/i,["عدوى (مضادات حيوية)","مضاد حيوي للعدوى البكتيرية","بوصفة طبية فقط، ويكمل كامل المدة"]],
-[/ambroxol|bromhexine|ac[eé]tylcyst[eé]ine|dextrom[eé]thorphane|salbutamol|sirop/i,["الجهاز التنفسي والسعال","لتخفيف السعال أو الإفرازات أو ضيق التنفس حسب الدواء","إن استمر السعال أكثر من أسبوع أو صاحبته حمى شديدة راجع الطبيب"]],
-[/vitamine|zinc|\bfer\b|calcium|magn[eé]sium|oméga/i,["فيتامينات ومكملات","مكمل غذائي","لا تتجاوز الجرعة المكتوبة على العلبة"]]];
-function usesLine(it){var c=cls(it);return c?'<div class="dt" style="color:var(--pri);font-weight:600"><bdi>'+esc(c.u)+'</bdi></div>':''}
-function ckey(it){return norm((it.dci||"")+(it.name||""))}
-function cmap(){try{return JSON.parse(localStorage.getItem("meds-cls")||"{}")||{}}catch(e){return{}}}
-function cls(it){var t=(it.dci||"")+" "+(it.name||"");for(var i=0;i<DICT.length;i++)if(DICT[i][0].test(t)){var d=DICT[i][1];return{g:d[0],u:d[1],c:d[2]}}return cmap()[ckey(it)]||null}
-function openCls(){
-  var by={},un=[];
-  items.forEach(function(it){var c=cls(it);if(!c){un.push(it);return}(by[c.g]=by[c.g]||[]).push([it,c])});
-  var h='<h2 style="margin:0 0 4px">🧠 تصنيف الأدوية</h2><div class="msg">معلومات عامة عن الاستعمال الشائع وليست وصفة طبية. استشر الطبيب أو الصيدلي قبل أي استعمال، خاصة للأطفال والحوامل ومرضى الكبد والكلى.</div><div class="row" style="align-items:center"><div><input id="qc" placeholder="ماذا أستعمل لـ… (صداع، حساسية، حرقة)؟"></div><button class="p" id="qb" style="flex:none">اسأل</button></div><div id="qr"></div>';
-  GRP.concat(Object.keys(by).filter(function(g){return GRP.indexOf(g)<0})).forEach(function(g){
-    if(!by[g])return;
-    h+='<h3 style="margin:14px 0 4px;font-size:15px">'+esc(g)+'</h3>'+by[g].map(function(x){var it=x[0],c=x[1],s=status(it.expiry);return '<div class="card" style="margin:6px 0"><div class="m"><div class="nm"><bdi>'+esc(it.name+(it.dosage?" "+it.dosage:""))+'</bdi></div><div class="dt">'+esc(c.u)+'</div><div class="dt" style="color:var(--org)">⚠️ '+esc(c.c)+'</div><div style="margin-top:6px"><span class="badge '+s[0]+'">'+s[1]+'</span></div></div></div>'}).join("")});
-  if(un.length)h+='<h3 style="margin:14px 0 4px;font-size:15px">غير مصنّف</h3><div class="dt"><bdi>'+esc(un.map(function(i){return i.name}).join("، "))+'</bdi></div><button id="ai" style="width:100%;margin-top:8px">تصنيف بالذكاء الاصطناعي ('+un.length+')</button>';
-  h+='<div class="row" style="margin-top:16px"><button id="cx">إغلاق</button></div>';
-  open(h);$("cx").onclick=close;
-  $("qb").onclick=async function(){
-    var q=$("qc").value.trim();if(!q)return;
-    $("qr").innerHTML='<div class="msg">جاري التحليل…</div>';
-    try{
-      var list=items.map(function(it){var d=days(it.expiry);return it.name+(it.dosage?" "+it.dosage:"")+" ("+(it.dci||"")+")"+(d!=null&&d<0?" [منتهي الصلاحية]":"")}).join("\n");
-      var r=await aiJson('أنت مساعد صيدلاني عام. لدى المستخدم هذه الأدوية في المنزل:\n'+list+'\n\nالمستخدم يسأل عن: "'+q+'".\nأعد JSON فقط بالشكل {"matches":[{"name":"اسم الدواء من القائمة فقط","why":"سبب مناسبته باختصار","caution":"أهم تحذير باختصار"}],"advice":"نصيحة قصيرة ومتى يجب مراجعة الطبيب"}.\nالقواعد: اختر من القائمة فقط؛ لا تقترح أي دواء منتهي الصلاحية؛ لا تذكر جرعات؛ إن لم يوجد دواء مناسب اترك matches فارغة؛ للأعراض الخطيرة أو الأطفال الصغار أو الحوامل انصح بمراجعة الطبيب أولاً. اكتب بـ'+LN()+'.');
-      var m=(r&&r.matches)||[];
-      $("qr").innerHTML='<div style="margin:10px 0">'+(m.length?m.map(function(x){return '<div class="card" style="margin:6px 0"><div class="m"><div class="nm"><bdi>'+esc(x.name)+'</bdi></div><div class="dt">'+esc(x.why||"")+'</div><div class="dt" style="color:var(--org)">⚠️ '+esc(x.caution||"")+'</div></div></div>'}).join(""):'<div class="msg">لا يوجد في قائمتك دواء مناسب لذلك.</div>')+(r&&r.advice?'<div class="al s-o">'+esc(r.advice)+'</div>':'')+'</div>'
-    }catch(e){$("qr").innerHTML='<div class="msg err">'+esc((e&&e.message)||"تعذّر التحليل")+'</div>'}};
-  if($("ai"))$("ai").onclick=async function(){
-    this.disabled=true;this.textContent="جاري التصنيف…";
-    try{
-      var r=await aiJson('صنّف هذه الأدوية حسب الاستعمال الشائع:\n'+un.map(function(i){return i.name+(i.dosage?" "+i.dosage:"")+" ("+(i.dci||"")+")"}).join("\n")+'\nأعد JSON مصفوفة فقط [{"name":"","g":"واحدة بالضبط من: '+GRP.join(" | ")+'","u":"الاستعمال الشائع باختصار","c":"أهم تحذير باختصار"}] بـ'+LN()+' وبدون جرعات.');
-      var arr=Array.isArray(r)?r:((r&&(r.items||r.medicines||r.result))||[]),m=cmap();
-      un.forEach(function(it,i){var x=arr.filter(function(y){return norm(y.name)===norm(it.name)})[0]||arr[i];if(x&&x.g)m[ckey(it)]={g:x.g,u:x.u||"",c:x.c||""}});
-      localStorage.setItem("meds-cls",JSON.stringify(m));openCls()
-    }catch(e){this.disabled=false;this.textContent="تعذّر التصنيف: "+((e&&e.message)||"")}}}
-$("cls").onclick=openCls;
-var RX=[],RXP='هذه صورة وصفة طبية (ordonnance)، قد تكون مطبوعة أو بخط اليد، بالفرنسية أو العربية. استخرج الأدوية الموصوفة فقط. أعد JSON فقط بالشكل {"items":[{"name":"الاسم كما هو مكتوب بحروف لاتينية","dci":"المادة الفعالة إن كانت مكتوبة أو معروفة بوضوح وإلا فارغة","dosage":"التركيز مثل 500 mg","form":"الشكل مثل comprimé أو sirop","instructions":"طريقة الاستعمال والمدة كما هي مكتوبة باختصار","uncertain":false}]}. ضع uncertain:true إن لم تكن متأكداً من قراءة الاسم واكتب أفضل قراءة ولا تخمّن بلا أساس. تجاهل اسم المريض والطبيب وأي بيانات شخصية ولا تدرجها.';
-function mt(a,b){return!!a&&!!b&&(a.indexOf(b)>=0||b.indexOf(a)>=0)}
-function nums(s){return(String(s||"").match(/\d+(?:[.,]\d+)?/g)||[]).join("|")}
-function rxMatch(p){
-  var nn=norm(p.name),nd=norm(p.dci),best=null;
-  items.forEach(function(it){
-    var d=days(it.expiry),ex=d!=null&&d<0,k=null,ni=norm(it.name),id=norm(it.dci);
-    if(nn.length>2&&mt(nn,ni))k="same";
-    else if(nd.length>3&&mt(nd,id))k="alt";
-    else if(nn.length>3&&mt(nn,id))k="alt";
-    if(!k)return;
-    var dose=(p.dosage&&it.dosage&&nums(p.dosage)!==nums(it.dosage))?1:0,sc=(k==="same"?20:10)+(ex?0:5)+(dose?0:2);
-    if(!best||sc>best.sc)best={it:it,k:k,ex:ex,dose:dose,sc:sc}});
-  return best}
-function rxStatus(p){
-  var m=rxMatch(p);if(!m)return["b-r","❌ غير متوفر، تحتاج شراءه"];
-  var nm=m.it.name+(m.it.dosage?" "+m.it.dosage:"");
-  if(m.ex)return["b-o","⚠️ موجود ("+nm+") لكنه منتهي الصلاحية، لا تستعمله"];
-  if(m.k==="same"&&!m.dose)return["b-g","✅ متوفر: "+nm+" · ينتهي "+fmt(m.it.expiry)];
-  if(m.k==="same")return["b-o","🔶 متوفر بتركيز مختلف: "+nm+"، اسأل الصيدلي"];
-  return["b-o","🔄 بديل بنفس المادة الفعالة: "+nm+(m.dose?" (تركيز مختلف)":"")+"، استشر الصيدلي قبل الاستبدال"]}
-function paintRx(){
-  var ok=0,miss=[];
-  RX.forEach(function(p,i){var s=rxStatus(p),m=rxMatch(p);if(m&&!m.ex)ok++;else miss.push(p.name+(p.dosage?" "+p.dosage:""));$("rs"+i).innerHTML='<span class="badge '+s[0]+'" style="white-space:normal;display:inline-block;line-height:1.6">'+esc(s[1])+'</span>'});
-  var e=$("rxs");e.className="al "+(miss.length?"s-o":"s-g");
-  e.innerHTML=miss.length?'لديك '+ok+' من '+RX.length+'. ناقص أو منتهي: <bdi>'+esc(miss.join("، "))+'</bdi>':'✅ كل أدوية الوصفة متوفرة عندك ('+RX.length+')';
-  e.dataset.miss=miss.join("\n")}
-function showRx(){
-  var h='<h2 style="margin:0 0 4px">📋 نتيجة مسح الوصفة</h2><div class="msg">راجع الأسماء وصحّح أي قراءة خاطئة، فقراءة الخط اليدوي قد تخطئ. هذه ليست استشارة طبية، فلا تغيّر الدواء أو الجرعة دون الصيدلي أو الطبيب.</div><div id="rxs" class="al"></div>';
-  RX.forEach(function(p,i){h+='<div class="card" style="display:block;margin:8px 0"><input data-i="'+i+'" value="'+esc(p.name)+'" style="font-weight:700"><div class="dt">'+esc([p.dosage,p.form].filter(Boolean).join(" · "))+'</div>'+(p.instructions?'<div class="dt">📝 '+esc(p.instructions)+'</div>':'')+(p.uncertain?'<div class="dt" style="color:var(--org)">⚠️ القراءة غير مؤكدة</div>':'')+'<div id="rs'+i+'" style="margin-top:6px"></div></div>'});
-  h+='<div class="row" style="margin-top:12px"><button class="p" id="rxc">نسخ / مشاركة الناقص</button><button id="cx">إغلاق</button></div>';
-  open(h);$("cx").onclick=close;
-  document.querySelectorAll("#pane input[data-i]").forEach(function(inp){inp.oninput=function(){RX[+inp.dataset.i].name=inp.value;paintRx()}});
-  $("rxc").onclick=function(){var t=($("rxs").dataset.miss||"").split("\n").filter(Boolean);if(!t.length){alert("لا يوجد ناقص.");return}var tx="أدوية ناقصة:\n- "+t.join("\n- ");if(navigator.share){navigator.share({text:tx}).catch(function(){})}else{var a=document.createElement("textarea");a.value=tx;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();alert("تم النسخ.")}};
-  paintRx()}
-$("rx").onclick=function(){$("rxf").value="";$("rxf").click()};
-$("rxf").onchange=async function(){
-  var fs=Array.from(this.files).slice(0,3);if(!fs.length)return;
-  open('<h2 style="margin:0 0 6px">جاري قراءة الوصفة…</h2><div class="msg">قد يستغرق ذلك لحظات.</div>');
-  try{
-    var bl=[];for(var i=0;i<fs.length;i++)bl.push(await shrink(fs[i]));
-    var r=await aiJson(RXP,bl),arr=Array.isArray(r)?r:((r&&(r.items||r.medicines))||[]);
-    RX=arr.filter(function(x){return x&&x.name}).map(function(x){return{name:String(x.name),dci:x.dci||"",dosage:x.dosage||"",form:x.form||"",instructions:x.instructions||"",uncertain:!!x.uncertain}});
-    if(!RX.length){open('<h2 style="margin:0 0 6px">لم أجد أدوية في الصورة</h2><div class="msg">صوّر الوصفة بوضوح وإضاءة جيدة وجرّب مرة أخرى.</div><div class="row"><button id="cx">إغلاق</button></div>');$("cx").onclick=close;return}
-    showRx()
-  }catch(e){open('<h2 style="margin:0 0 6px">تعذّرت قراءة الوصفة</h2><div class="msg err">'+esc((e&&e.message)||"")+'</div><div class="row"><button id="cx">إغلاق</button></div>');$("cx").onclick=close}};
-function fnum(v){return Math.round(v).toLocaleString("fr-FR")}
-function uniq(k){var a=[];items.forEach(function(i){if(i[k]&&a.indexOf(i[k])<0)a.push(i[k])});return a.sort()}
-function metaLine(it){var a=[];if(it.loc)a.push("📍 "+esc(it.loc));if(it.who)a.push("👤 "+esc(it.who));if(it.price)a.push("💰 "+fnum(it.price)+" دج");return a.length?'<div class="dt"><bdi>'+a.join(" · ")+'</bdi></div>':''}
-function dupOf(it){var d=norm(it.dci);return d.length>3?items.filter(function(o){return o.id!==it.id&&norm(o.dci)===d&&norm(o.name)!==norm(it.name)}):[]}
-function dupLine(it){var x=dupOf(it);return x.length?'<div class="dt" style="color:var(--org)">🔁 نفس المادة الفعالة أيضاً في: <bdi>'+esc(x.map(function(o){return o.name}).join("، "))+'</bdi></div>':''}
-function dupBanner(){var g={},h="";items.forEach(function(it){var d=norm(it.dci);if(d.length>3)(g[d]=g[d]||[]).push(it)});Object.keys(g).forEach(function(k){var ns=[];g[k].forEach(function(i){if(ns.indexOf(i.name)<0)ns.push(i.name)});if(ns.length>1)h+='<div class="al s-o">🔁 تكرار المادة الفعالة ('+esc(g[k][0].dci)+'): <bdi>'+esc(ns.join("، "))+'</bdi>. لا تجمع بينها في اليوم نفسه دون استشارة الصيدلي.</div>'});return h}
-function valHtml(){var t=0,e=0;items.forEach(function(it){var v=(it.price||0)*(it.qty||1);t+=v;var d=days(it.expiry);if(d!=null&&d<0)e+=v});return t?'💰 قيمة الأدوية: <bdi>'+fnum(t)+' دج</bdi>'+(e?' · منتهية: <bdi>'+fnum(e)+' دج</bdi>':''):''}
-function fillF(){var l=uniq("loc"),w=uniq("who"),a=$("fLoc"),b=$("fWho"),va=a.value,vb=b.value,o=function(x){return'<option>'+esc(x)+'</option>'};
-  a.innerHTML='<option value="">كل الأماكن</option>'+l.map(o).join("");b.innerHTML='<option value="">كل الأفراد</option>'+w.map(o).join("");
-  a.value=l.indexOf(va)>=0?va:"";b.value=w.indexOf(vb)>=0?vb:"";$("flt").style.display=(l.length||w.length)?"flex":"none"}
-function fl(it){var a=$("fLoc").value,b=$("fWho").value;return(a&&it.loc!==a)||(b&&it.who!==b)}
-function dls(){var L=LANG==="fr"?["Réfrigérateur","Placard cuisine","Trousse de secours","Chambre","Sac de voyage"]:LANG==="en"?["Fridge","Kitchen cabinet","First-aid kit","Bedroom","Travel bag"]:["ثلاجة","خزانة المطبخ","حقيبة الإسعاف","غرفة النوم","حقيبة السفر"];uniq("loc").forEach(function(x){if(L.indexOf(x)<0)L.push(x)});var op=function(x){return'<option value="'+esc(x)+'">'};return'<datalist id="dlLo">'+L.map(op).join("")+'</datalist><datalist id="dlWh">'+uniq("who").map(op).join("")+'</datalist>'}
-var LANG=localStorage.getItem("meds-lang")||"ar";
-var TR=[
-["صيدلية البيت — قائمة الأدوية","Pharmacie de la Maison — Liste des médicaments","Home Pharmacy — Medicine list"],
-["صيدلية البيت","Pharmacie de la Maison","Home Pharmacy"],
-["قائمة الأدوية المتوفرة مع تواريخ انتهاء الصلاحية","Médicaments disponibles et dates de péremption","Available medicines and expiry dates"],
-["تنتهي خلال 90 يوماً","Expirent sous 90 j","Expire within 90 days"],
-["منتهية","Périmés","Expired"],["صالحة","Valides","Valid"],["صالح","Valide","Valid"],["غير معروف","Inconnu","Unknown"],
-["بحث باسم الدواء أو المادة الفعالة…","Rechercher un médicament ou un principe actif…","Search by medicine or active ingredient…"],
-["كل الأماكن","Tous les lieux","All places"],["كل الأفراد","Toutes les personnes","Everyone"],
-["مسح وإضافة","Scanner et ajouter","Scan & add"],["مسح وإزالة","Scanner et retirer","Scan & remove"],["＋ يدوي","＋ Manuel","＋ Manual"],
-["وصفة طبية","Ordonnance","Prescription"],["تصنيف الأدوية","Classer les médicaments","Classify medicines"],["تصدير PDF","Exporter en PDF","Export PDF"],
-["تذكيرات التقويم","Rappels calendrier","Calendar reminders"],["مشاركة","Partager","Share"],["مفتاح Gemini","Clé Gemini","Gemini key"],
-["اختبار الاتصال","Tester la connexion","Test connection"],["سياسة الخصوصية","Politique de confidentialité","Privacy policy"],
-["نسخ احتياطي","Sauvegarde","Backup"],["استعادة","Restaurer","Restore"],
-["البيانات محفوظة في هذا المتصفح فقط. استعمل «نسخ احتياطي» للحفظ.","Données enregistrées uniquement sur cet appareil. Utilisez « Sauvegarde » pour les conserver.","Data is stored on this device only. Use “Backup” to keep a copy."],
-["غير مصنّف","Non classé","Unclassified"],["الصلاحية:","Péremption :","Expiry:"],
-["منتهية الصلاحية:","Périmés :","Expired:"],["تنتهي قريباً:","Expirent bientôt :","Expiring soon:"],
-["قيمة الأدوية:","Valeur des médicaments :","Medicines value:"],["منتهية:","périmés :","expired:"],
-["نفس المادة الفعالة أيضاً في:","Même principe actif aussi dans :","Same active ingredient also in:"],
-["تكرار المادة الفعالة","Doublon de principe actif","Duplicate active ingredient"],
-["لا تجمع بينها في اليوم نفسه دون استشارة الصيدلي.","Ne les associez pas le même jour sans l'avis du pharmacien.","Do not combine them on the same day without asking a pharmacist."],
-["لا توجد أدوية بعد.","Aucun médicament pour l'instant.","No medicines yet."],
-["اضغط «مسح وإضافة» وصوّر ملصق العلبة.","Appuyez sur « Scanner et ajouter » et photographiez l'étiquette.","Tap “Scan & add” and photograph the box label."],
-["تأكيد بيانات الدواء","Confirmer les données","Confirm medicine details"],["إزالة دواء","Retirer un médicament","Remove a medicine"],["تعديل بيانات الدواء","Modifier le médicament","Edit medicine"],
-["اسم الدواء","Nom du médicament","Medicine name"],["المادة الفعالة","Principe actif","Active ingredient"],["الجرعة","Dosage","Dose"],["الشكل","Forme","Form"],
-["رقم الدفعة (Lot)","N° de lot","Lot number"],["تاريخ الانتهاء","Date de péremption","Expiry date"],["عدد العلب","Nombre de boîtes","Boxes"],
-["السعر (دج)","Prix (DA)","Price (DZD)"],["مكان التخزين","Lieu de stockage","Storage place"],["الفرد (لمن الدواء)","Personne concernée","Person (whose medicine)"],
-["صورة العلبة","Photo de la boîte","Box photo"],["ضبط الإطار","Cadrer","Adjust frame"],["أدخل اسم الدواء","Saisissez le nom du médicament","Enter the medicine name"],
-["هذا الدواء غير موجود في القائمة","Ce médicament n'est pas dans la liste","This medicine is not in the list"],
-["جاري قراءة الملصق…","Lecture de l'étiquette…","Reading the label…"],["تعذّرت القراءة","Lecture impossible","Could not read"],["إدخال يدوي","Saisie manuelle","Manual entry"],
-["نعم","Oui","Yes"],["لا","Non","No"],["تم","OK","Done"],["إلغاء","Annuler","Cancel"],["إغلاق","Fermer","Close"],["حفظ","Enregistrer","Save"],["حذف","Supprimer","Delete"],["إضافة","Ajouter","Add"],["إزالة","Retirer","Remove"],["اسأل","Demander","Ask"],["ربط","Lier","Link"],["أخرى","Autres","Other"],
-["حر","Libre","Free"],["مربع","Carré","Square"],["↻ تدوير","↻ Pivoter","↻ Rotate"],["ضبط إطار الصورة","Cadrage de l'image","Adjust image frame"],
-["اسحب الحواف والزوايا لتغيير الإطار، واسحب داخله لتحريكه، واسحب خارجه لتحريك الصورة. كبّر أو صغّر بإصبعين أو بالمنزلق.","Faites glisser les bords et les coins pour redimensionner le cadre, l'intérieur pour le déplacer, l'extérieur pour déplacer l'image. Zoomez à deux doigts ou avec le curseur.","Drag edges and corners to resize the frame, inside to move it, outside to move the image. Zoom with two fingers or the slider."],
-["ألم وحمى","Douleur et fièvre","Pain & fever"],["حساسية","Allergie","Allergy"],["المعدة والهضم","Estomac et digestion","Stomach & digestion"],["الجلد والفطريات","Peau et mycoses","Skin & fungal"],["عدوى (مضادات حيوية)","Infections (antibiotiques)","Infections (antibiotics)"],["الجهاز التنفسي والسعال","Respiratoire et toux","Respiratory & cough"],["فيتامينات ومكملات","Vitamines et compléments","Vitamins & supplements"],
-["مسكن للألم وخافض للحرارة","Antalgique et antipyrétique","Pain reliever and fever reducer"],
-["لا تجمعه مع دواء آخر يحتوي باراسيتامول، والإفراط يضر الكبد","Ne pas l'associer à un autre médicament contenant du paracétamol ; un excès nuit au foie","Do not combine with another paracetamol product; overdose harms the liver"],
-["مضاد التهاب ومسكن وخافض للحرارة","Anti-inflammatoire, antalgique et antipyrétique","Anti-inflammatory, pain reliever and fever reducer"],
-["يؤخذ مع الأكل، ويتجنب في قرحة المعدة والحمل وأمراض الكلى إلا بإذن الطبيب","À prendre pendant le repas ; à éviter en cas d'ulcère, de grossesse ou de maladie rénale sauf avis médical","Take with food; avoid with stomach ulcer, pregnancy or kidney disease unless a doctor agrees"],
-["مسكن وخافض للحرارة ومميّع للدم","Antalgique, antipyrétique et fluidifiant du sang","Pain reliever, fever reducer and blood thinner"],
-["لا يعطى للأطفال دون استشارة الطبيب، وقد يهيّج المعدة","Ne pas donner aux enfants sans avis médical ; peut irriter l'estomac","Not for children without medical advice; may irritate the stomach"],
-["يخفف حموضة المعدة والارتجاع وقرحة المعدة","Réduit l'acidité gastrique, le reflux et l'ulcère","Reduces stomach acid, reflux and ulcers"],
-["للاستعمال لمدة محددة بتوجيه طبي","À utiliser pour une durée limitée sur avis médical","Use for a limited time as directed by a doctor"],
-["للإسهال أو التقلصات أو الغثيان حسب الدواء","Contre la diarrhée, les crampes ou les nausées selon le médicament","For diarrhea, cramps or nausea depending on the medicine"],
-["إن استمرت الأعراض أكثر من يومين راجع الطبيب","Si les symptômes durent plus de 2 jours, consultez un médecin","See a doctor if symptoms last more than 2 days"],
-["مضاد للهستامين لأعراض الحساسية والرشح التحسسي والحكة","Antihistaminique contre l'allergie, le rhume allergique et les démangeaisons","Antihistamine for allergy, hay fever and itching"],
-["قد يسبب نعاساً خفيفاً عند بعض الأشخاص","Peut provoquer une légère somnolence chez certaines personnes","May cause mild drowsiness in some people"],
-["مضاد فطري لفطريات الفم أو الجلد حسب شكل الدواء","Antifongique pour la bouche ou la peau selon la forme","Antifungal for the mouth or skin depending on the form"],
-["قد يتداخل مع بعض الأدوية مثل مميعات الدم، استشر الصيدلي","Peut interagir avec certains médicaments (anticoagulants) ; demandez au pharmacien","May interact with some medicines (e.g. blood thinners); ask a pharmacist"],
-["كورتيكوستيرويد موضعي لالتهاب الجلد والأكزيما والحكة","Corticoïde local pour dermatites, eczéma et démangeaisons","Topical corticosteroid for dermatitis, eczema and itching"],
-["لا يوضع على الوجه أو لمدة طويلة أو على جلد مصاب بعدوى إلا بإشراف الطبيب","Ne pas appliquer sur le visage, longtemps ou sur une peau infectée sans avis médical","Do not apply to the face, for long periods or on infected skin without medical supervision"],
-["مضاد حيوي للعدوى البكتيرية","Antibiotique contre les infections bactériennes","Antibiotic for bacterial infections"],
-["بوصفة طبية فقط، ويكمل كامل المدة","Uniquement sur ordonnance, à poursuivre jusqu'au bout","Prescription only; complete the full course"],
-["لتخفيف السعال أو الإفرازات أو ضيق التنفس حسب الدواء","Soulage la toux, les sécrétions ou l'essoufflement selon le médicament","Relieves cough, mucus or shortness of breath depending on the medicine"],
-["إن استمر السعال أكثر من أسبوع أو صاحبته حمى شديدة راجع الطبيب","Consultez si la toux dure plus d'une semaine ou s'accompagne de forte fièvre","See a doctor if cough lasts over a week or comes with high fever"],
-["مكمل غذائي","Complément alimentaire","Dietary supplement"],["لا تتجاوز الجرعة المكتوبة على العلبة","Ne dépassez pas la dose indiquée sur la boîte","Do not exceed the dose on the box"],
-["معلومات عامة عن الاستعمال الشائع وليست وصفة طبية. استشر الطبيب أو الصيدلي قبل أي استعمال، خاصة للأطفال والحوامل ومرضى الكبد والكلى.","Informations générales sur l'usage courant, pas une ordonnance. Consultez un médecin ou un pharmacien avant tout usage, surtout pour les enfants, les femmes enceintes et en cas de maladie du foie ou des reins.","General information on common use, not a prescription. Ask a doctor or pharmacist before use, especially for children, pregnancy, liver or kidney disease."],
-["ماذا أستعمل لـ… (صداع، حساسية، حرقة)؟","Que prendre pour… (maux de tête, allergie, brûlures) ?","What can I use for… (headache, allergy, heartburn)?"],
-["جاري التحليل…","Analyse en cours…","Analyzing…"],["لا يوجد في قائمتك دواء مناسب لذلك.","Aucun médicament adapté dans votre liste.","No suitable medicine in your list."],
-["تصنيف بالذكاء الاصطناعي","Classer avec l'IA","Classify with AI"],["جاري التصنيف…","Classement en cours…","Classifying…"],
-["نتيجة مسح الوصفة","Résultat du scan de l'ordonnance","Prescription scan result"],
-["راجع الأسماء وصحّح أي قراءة خاطئة، فقراءة الخط اليدوي قد تخطئ. هذه ليست استشارة طبية، فلا تغيّر الدواء أو الجرعة دون الصيدلي أو الطبيب.","Vérifiez les noms et corrigez toute erreur : la lecture de l'écriture manuscrite peut se tromper. Ce n'est pas un avis médical ; ne changez ni médicament ni dose sans pharmacien ou médecin.","Check the names and fix any misreading; handwriting can be misread. This is not medical advice; do not change medicine or dose without a pharmacist or doctor."],
-["غير متوفر، تحتاج شراءه","Non disponible, à acheter","Not available, you need to buy it"],["لكنه منتهي الصلاحية، لا تستعمله","mais périmé, ne l'utilisez pas","but expired, do not use it"],
-["موجود","Présent","Found"],["متوفر بتركيز مختلف:","Disponible à un autre dosage :","Available at a different strength:"],["متوفر:","Disponible :","Available:"],["اسأل الصيدلي","demandez au pharmacien","ask a pharmacist"],
-["بديل بنفس المادة الفعالة:","Alternative au même principe actif :","Alternative with the same active ingredient:"],["(تركيز مختلف)","(dosage différent)","(different strength)"],
-["استشر الصيدلي قبل الاستبدال","consultez le pharmacien avant de remplacer","ask a pharmacist before substituting"],
-["نسخ / مشاركة الناقص","Copier / partager les manquants","Copy / share missing items"],["ناقص أو منتهي:","Manquants ou périmés :","Missing or expired:"],
-["كل أدوية الوصفة متوفرة عندك","Tous les médicaments de l'ordonnance sont disponibles","All prescription medicines are available"],
-["القراءة غير مؤكدة","Lecture incertaine","Uncertain reading"],["جاري قراءة الوصفة…","Lecture de l'ordonnance…","Reading the prescription…"],
-["لم أجد أدوية في الصورة","Aucun médicament trouvé dans l'image","No medicines found in the image"],["تعذّرت قراءة الوصفة","Lecture de l'ordonnance impossible","Could not read the prescription"],
-["مشاركة القائمة","Partager la liste","Share the list"],["تفعيل المزامنة","Activer la synchronisation","Enable sync"],["إيقاف المزامنة على هذا الجهاز","Arrêter la synchronisation sur cet appareil","Stop sync on this device"],
-["المشاركة مفعّلة ✅","Partage activé ✅","Sharing enabled ✅"],["نسخ / إرسال","Copier / envoyer","Copy / send"],["متزامن","Synchronisé","Synced"],["تعذّرت المزامنة:","Échec de la synchronisation :","Sync failed:"],
-["جاري إنشاء ملف PDF…","Création du PDF…","Creating the PDF…"],["الملف جاهز ✅","Fichier prêt ✅","File ready ✅"],["حفظ / مشاركة","Enregistrer / partager","Save / share"],["قد يستغرق ذلك لحظات.","Cela peut prendre un moment.","This may take a moment."],
-["تعذّر إنشاء الملف","Création du fichier impossible","Could not create the file"],["القائمة فارغة.","La liste est vide.","The list is empty."],
-["تاريخ التقرير:","Date du rapport :","Report date:"],["بلا تاريخ","Sans date","No date"],["دواء","médicaments","medicines"],
-["الصورة","Image","Photo"],["الدواء","Médicament","Medicine"],["الدفعة","Lot","Lot"],["الانتهاء","Péremption","Expiry"],["العدد","Qté","Qty"],["الحالة","Statut","Status"],
-["أفقي 4:3","Paysage 4:3","Landscape 4:3"],["عمودي 3:4","Portrait 3:4","Portrait 3:4"],["أدويتك","Vos médicaments","Your medicines"],
-["لديك","Vous avez","You have"]
-];
-var EXM={},TRS=[];TR.forEach(function(e){if(/[\s:]/.test(e[0])||e[0].length>=8)TRS.push(e);else EXM[e[0]]=e})
-TRS.sort(function(a,b){return b[0].length-a[0].length});
-var RXR=[[/حذف (.*) نهائيا؟/g,"Supprimer $1 définitivement ?","Delete $1 permanently?"],[/إزالة (.*) من القائمة؟/g,"Retirer $1 de la liste ?","Remove $1 from the list?"],[/ينتهي بعد (\d+) يوم/g,"expire dans $1 j","expires in $1 d"],[/منتهي منذ (\d+) يوم/g,"périmé depuis $1 j","expired $1 d ago"],[/لديك (\d+) من (\d+)\./g,"Vous avez $1 sur $2.","You have $1 of $2."],[/\((\d+) يوم\)/g,"($1 j)","($1 d)"],[/ دج/g," DA"," DA"],[/ينتهي (\d{2}\/\d{4})/g,"expire $1","expires $1"]];
-function tr(s){
-  if(LANG==="ar"||!s)return s;var k=LANG==="fr"?1:2,t=String(s),e=EXM[t.trim()];
-  if(e)return t.replace(t.trim(),e[k]);
-  RXR.forEach(function(r){t=t.replace(r[0],r[k])});
-  for(var i=0;i<TRS.length;i++)if(t.indexOf(TRS[i][0])>=0)t=t.split(TRS[i][0]).join(TRS[i][k]);
-  return t}
-function xl1(n){if(n._o===undefined)n._o=n.nodeValue;var t=LANG==="ar"?n._o:tr(n._o);if(n.nodeValue!==t)n.nodeValue=t}
-function xl(root){
-  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,L=[];while((n=w.nextNode()))L.push(n);L.forEach(xl1);
-  if(root.querySelectorAll)root.querySelectorAll("[placeholder]").forEach(function(el){if(el._p===undefined)el._p=el.getAttribute("placeholder");el.setAttribute("placeholder",LANG==="ar"?el._p:tr(el._p))})}
-new MutationObserver(function(ms){if(LANG==="ar")return;ms.forEach(function(m){m.addedNodes.forEach(function(a){if(a.nodeType===3)xl1(a);else if(a.nodeType===1)xl(a)})})}).observe(document.body,{childList:true,subtree:true});
-var _al=window.alert,_cf=window.confirm,_pr=window.prompt;
-window.alert=function(m){_al.call(window,tr(String(m)))};window.confirm=function(m){return _cf.call(window,tr(String(m)))};window.prompt=function(m,d){return _pr.call(window,tr(String(m)),d)};
-function LN(){return LANG==="fr"?"الفرنسية":LANG==="en"?"الإنجليزية":"العربية"}
-function setLang(l){
-  LANG=l;try{localStorage.setItem("meds-lang",l)}catch(e){}
-  document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";
-  document.title=l==="fr"?"Pharmacie de la Maison":l==="en"?"Home Pharmacy":"صيدلية البيت";
-  $("lg").textContent=l==="fr"?"🌐 Français":l==="en"?"🌐 English":"🌐 العربية";
-  render();xl(document.body)}
-(function(){var g=localStorage.getItem("meds-glass"),off=g==="0"||(g===null&&window.matchMedia&&matchMedia("(prefers-reduced-transparency: reduce)").matches);document.documentElement.classList.toggle("glass",!off);var b=$("gl");function lb(){b.textContent=document.documentElement.classList.contains("glass")?"✨ Glass ON":"✨ Glass OFF"}lb();b.onclick=function(){var on=!document.documentElement.classList.contains("glass");document.documentElement.classList.toggle("glass",on);try{localStorage.setItem("meds-glass",on?"1":"0")}catch(e){}lb()}})();
-$("lg").onclick=function(){setLang(LANG==="ar"?"fr":LANG==="fr"?"en":"ar")};
-$("bk").onclick=function(){var u=URL.createObjectURL(new Blob([JSON.stringify(items,null,1)],{type:"application/json"})),l=document.createElement("a");l.href=u;l.download="medicines-backup.json";l.click();setTimeout(function(){URL.revokeObjectURL(u)},1000)};
-$("gt").onclick=async function(){
-  var k=localStorage.getItem("gkey");
-  if(!k){alert("لم تُدخل مفتاحا بعد. اضغط ⚙︎ مفتاح Gemini.");return}
-  try{
-    var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100",{headers:{"x-goog-api-key":k}});
-    var j=await r.json().catch(function(){return{}});
-    if(!r.ok){alert("رفض Google الطلب: "+r.status+"\n"+((j.error&&j.error.message)||""));return}
-    var n=(j.models||[]).map(function(m){return m.name.replace("models/","")}).filter(function(x){return /gemini/.test(x)&&/flash/.test(x)&&!/image|tts|live|audio/.test(x)});
-    alert("الاتصال ناجح ✅ المفتاح يعمل.\nنماذج Flash المتاحة:\n"+n.slice(0,12).join("\n"))
-  }catch(e){alert("لا يصل المتصفح إلى Google: "+(e&&e.message||"network")+"\nجرّب تعطيل VPN/Private Relay أو حاجب الإعلانات أو غيّر الشبكة.")}
-};
-$("gs").onclick=function(){
-  var k=prompt("الصق مفتاح Gemini (يُحفظ في هذا المتصفح فقط). اتركه فارغا لحذفه.",localStorage.getItem("gkey")||"");
-  if(k===null)return;k=k.trim();
-  if(!k){localStorage.removeItem("gkey");alert("تم حذف المفتاح. سيُستعمل OCR.");return}
-  localStorage.setItem("gkey",k);
-  var m=prompt("اسم النموذج (غيّره فقط إن توقف القديم):",localStorage.getItem("gmodel")||"gemini-2.5-flash");
-  if(m&&m.trim())localStorage.setItem("gmodel",m.trim());
-  alert("تم الحفظ.")
-};
-$("rs").onclick=function(){$("restore").click()};
-$("restore").onchange=function(){
-  var f=this.files[0];if(!f)return;
-  f.text().then(function(t){var a=JSON.parse(t);if(Array.isArray(a)){items=a;save();render()}}).catch(function(){alert("ملف غير صالح")})
-};
-load();try{snap=JSON.parse(localStorage.getItem("meds-snap")||"{}")||{}}catch(e){snap={}}var av0=localStorage.getItem("meds-av");AV=av0===null?DEF:(av0==="-"?"":av0);showAv();$("fLoc").onchange=render;$("fWho").onchange=render;render();initSync();setLang(LANG);
-})();
-</script>
+<!-- إشعار Toast علوي مع تراجع -->
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastMsg"></span>
+  <button type="button" class="toast-action" id="toastAction" hidden>تراجع</button>
+</div>
+
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

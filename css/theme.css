@@ -1,0 +1,113 @@
+/* صيدلية البيت v3 — نظام الألوان والسمات (فاتح / داكن / زجاجي) */
+:root {
+  /* الوضع الفاتح الافتراضي: عاجي طبي نقي + زمردي صيدلاني دافئ */
+  --bg: #f3f7f5;
+  --bg-radial-1: rgba(20, 121, 92, 0.14);
+  --bg-radial-2: rgba(56, 152, 198, 0.10);
+  --surface: rgba(255, 255, 255, 0.90);
+  --surface-strong: #ffffff;
+  --surface-muted: #ebf2ee;
+  --sheet-bg: #f9fbfa;
+  --nav-bg: rgba(246, 250, 248, 0.92);
+  --line: rgba(23, 86, 67, 0.13);
+  --line-strong: rgba(23, 86, 67, 0.24);
+
+  --ink: #172721;
+  --ink-soft: #375046;
+  --mute: #61786e;
+  --title: #0f4e3c;
+
+  --pri: #14795c;
+  --pri-deep: #0e5c45;
+  --pri-soft: rgba(20, 121, 92, 0.12);
+  --pri-ink: #ffffff;
+
+  --red: #c53b2d;
+  --red-soft: rgba(197, 59, 45, 0.12);
+  --org: #c27608;
+  --org-soft: rgba(194, 118, 8, 0.13);
+  --grn: #158059;
+  --grn-soft: rgba(21, 128, 89, 0.12);
+
+  --shadow-sm: 0 3px 12px rgba(15, 58, 44, 0.06);
+  --shadow-md: 0 12px 28px rgba(15, 58, 44, 0.12);
+  --shadow-lg: 0 22px 50px rgba(10, 36, 28, 0.22);
+
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --font-body: 'Tajawal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nav-h: 66px;
+
+  color-scheme: light;
+}
+
+/* الوضع الداكن: غابة زمردية عميقة مريحة للعين */
+[data-theme="dark"] {
+  --bg: #0f1714;
+  --bg-radial-1: rgba(45, 166, 128, 0.22);
+  --bg-radial-2: rgba(34, 102, 134, 0.16);
+  --surface: rgba(24, 36, 31, 0.86);
+  --surface-strong: #1d2c26;
+  --surface-muted: #16221d;
+  --sheet-bg: #17231e;
+  --nav-bg: rgba(15, 23, 20, 0.90);
+  --line: rgba(196, 234, 219, 0.12);
+  --line-strong: rgba(196, 234, 219, 0.22);
+
+  --ink: #ebf4f0;
+  --ink-soft: #c5dad1;
+  --mute: #8ea79c;
+  --title: #c7f0df;
+
+  --pri: #37b78d;
+  --pri-deep: #24926e;
+  --pri-soft: rgba(55, 183, 141, 0.16);
+  --pri-ink: #071912;
+
+  --red: #ff8274;
+  --red-soft: rgba(255, 130, 116, 0.16);
+  --org: #f2b453;
+  --org-soft: rgba(242, 180, 83, 0.16);
+  --grn: #54d1a3;
+  --grn-soft: rgba(84, 209, 163, 0.15);
+
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.56);
+
+  color-scheme: dark;
+}
+
+/* الوضع الزجاجي الاختياري (Liquid Glass) */
+html.glass body::before {
+  content: "";
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 32% at 15% 10%, rgba(45, 178, 136, 0.26), transparent 70%),
+    radial-gradient(36% 28% at 88% 24%, rgba(72, 146, 214, 0.18), transparent 70%),
+    radial-gradient(38% 30% at 45% 88%, rgba(235, 176, 82, 0.14), transparent 70%);
+  filter: blur(28px);
+}
+
+html.glass .card,
+html.glass .kpi-card,
+html.glass .med-card,
+html.glass .action-tile {
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
