@@ -62,16 +62,76 @@ export function fileToDataUrl(file, maxSide = 1000) {
   });
 }
 
+export function prepareScanImage(file, aiMaxSide = 1024, displayMaxSide = 1000) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const iw = im.width;
+        const ih = im.height;
+        // 1) نسخة خفيفة وسريعة للذكاء الاصطناعي (1024px @ 0.78)
+        const sAi = Math.min(1, aiMaxSide / Math.max(iw, ih));
+        const cAi = document.createElement('canvas');
+        cAi.width = Math.round(iw * sAi);
+        cAi.height = Math.round(ih * sAi);
+        cAi.getContext('2d').drawImage(im, 0, 0, cAi.width, cAi.height);
+        const aiDataUrl = cAi.toDataURL('image/jpeg', 0.78);
+        const aiBase64 = aiDataUrl.split(',')[1];
+
+        // 2) نسخة كاملة للعرض والقص (نعيد استخدام نفس الصورة إذا كان المقاس متقاربًا)
+        let fullSrc = aiDataUrl;
+        if (displayMaxSide !== aiMaxSide && Math.max(iw, ih) > aiMaxSide) {
+          const sDisp = Math.min(1, displayMaxSide / Math.max(iw, ih));
+          const cDisp = document.createElement('canvas');
+          cDisp.width = Math.round(iw * sDisp);
+          cDisp.height = Math.round(ih * sDisp);
+          cDisp.getContext('2d').drawImage(im, 0, 0, cDisp.width, cDisp.height);
+          fullSrc = cDisp.toDataURL('image/jpeg', 0.84);
+        }
+
+        // 3) مصغّرة تلقائية مباشرة دون إعادة فك ترميز الصورة
+        let cw = iw, ch = ih;
+        const ar = cropAspect || 4 / 3;
+        if (cw / ch > ar) cw = ch * ar;
+        else ch = cw / ar;
+        const sx = (iw - cw) / 2;
+        const sy = (ih - ch) / 2;
+        const k = Math.min(1, 600 / Math.max(cw, ch));
+        const cThumb = document.createElement('canvas');
+        cThumb.width = Math.round(cw * k);
+        cThumb.height = Math.round(ch * k);
+        cThumb.getContext('2d').drawImage(im, sx, sy, cw, ch, 0, 0, cThumb.width, cThumb.height);
+        const cropped = cThumb.toDataURL('image/jpeg', 0.84);
+
+        cAi.toBlob(
+          blob => {
+            URL.revokeObjectURL(url);
+            res({ blob, aiBase64, fullSrc, cropped });
+          },
+          'image/jpeg',
+          0.78
+        );
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        rej(err);
+      }
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('تعذّر قراءة الصورة')); };
+    im.src = url;
+  });
+}
+
 export function cutImage(src, x, y, w, h) {
   return new Promise(res => {
     const im = new Image();
     im.onload = () => {
-      const k = 480 / Math.max(w, h);
+      const k = Math.min(1, 640 / Math.max(w, h));
       const c = document.createElement('canvas');
-      c.width = Math.round(w * k);
-      c.height = Math.round(h * k);
+      c.width = Math.max(1, Math.round(w * k));
+      c.height = Math.max(1, Math.round(h * k));
       c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, c.width, c.height);
-      res(c.toDataURL('image/jpeg', 0.8));
+      res(c.toDataURL('image/jpeg', 0.86));
     };
     im.src = src;
   });
@@ -193,27 +253,36 @@ async function callGeminiModel(model, key, body) {
   return { res, json };
 }
 
-export async function aiJson(prompt, imgBlobs = null, { temperature = 0.2 } = {}) {
+export async function aiJson(prompt, imgInputs = null, { temperature = 0.2, fast = true } = {}) {
   const key = (localStorage.getItem(KEYS.gkey) || '').trim();
   if (!key) throw new Error('أضف مفتاح Gemini من تبويب «الإعدادات» أولاً لاستعمال هذه الميزة.');
 
   const parts = [{ text: prompt }];
-  if (imgBlobs && imgBlobs.length) {
-    for (const blob of imgBlobs) {
-      parts.push({ inline_data: { mime_type: 'image/jpeg', data: await blobToBase64(blob) } });
+  if (imgInputs && imgInputs.length) {
+    for (const item of imgInputs) {
+      const b64 = typeof item === 'string' ? item : await blobToBase64(item);
+      parts.push({ inline_data: { mime_type: 'image/jpeg', data: b64 } });
     }
   }
-  const body = JSON.stringify({
+
+  const makeBody = useNoThink => JSON.stringify({
     contents: [{ parts }],
-    generationConfig: { responseMimeType: 'application/json', temperature }
+    generationConfig: {
+      responseMimeType: 'application/json',
+      temperature,
+      ...(useNoThink ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+    }
   });
 
+  const fastBody = makeBody(fast);
+  const plainBody = makeBody(false);
+
+  const savedPick = (localStorage.getItem(KEYS.gmodel) || '').trim();
   const tried = new Set();
   let queue = getInitialModelCandidates();
   let discovered = false;
   let lastErr = 'خطأ من Gemini';
 
-  // إذا لم يكن هناك نموذج محفوظ مسبقًا، نكتشف فورًا أحدث النماذج المتاحة لهذا المفتاح بطلب خفيف واحد
   if (queue.length === 0) {
     discovered = true;
     try {
@@ -230,9 +299,19 @@ export async function aiJson(prompt, imgBlobs = null, { temperature = 0.2 } = {}
     tried.add(model);
 
     try {
-      const { res, json } = await callGeminiModel(model, key, body);
+      let { res, json } = await callGeminiModel(model, key, fastBody);
+      // إن رفض النموذج thinkingConfig نعيد فورًا على نفس النموذج بدونه
+      if (!res.ok && res.status === 400 && fast && /thinking/i.test(json?.error?.message || '')) {
+        ({ res, json } = await callGeminiModel(model, key, plainBody));
+      }
       if (res.ok) {
-        try { localStorage.setItem(AUTO_MODEL_KEY, model); } catch {}
+        try {
+          localStorage.setItem(AUTO_MODEL_KEY, model);
+          // إذا كان النموذج اليدوي القديم معطلاً نحدّثه بالنموذج العامل حتى لا يتأخر المسح القادم
+          if (savedPick && savedPick !== model && tried.has(savedPick)) {
+            localStorage.setItem(KEYS.gmodel, model);
+          }
+        } catch {}
         return extractJsonText(json);
       }
       lastErr = json.error?.message || `HTTP ${res.status}`;
@@ -243,7 +322,6 @@ export async function aiJson(prompt, imgBlobs = null, { temperature = 0.2 } = {}
       lastErr = e.message || lastErr;
     }
 
-    // عند فشل النموذج المحفوظ نكتشف فورًا قائمة النماذج الحية من Google ونجرّبها
     if (queue.length === 0 && !discovered) {
       discovered = true;
       try {
@@ -278,11 +356,12 @@ function loadScriptOnce(src) {
 }
 
 export async function scanMedicineFile(file) {
-  const blob = await shrinkImageBlob(file, 1400);
+  // فك ترميز الصورة مرة واحدة فقط وإنتاج نسخة AI خفيفة + نسخة العرض + المصغّرة دفعة واحدة
+  const prep = await prepareScanImage(file, 1024, 1024);
   const key = (localStorage.getItem(KEYS.gkey) || '').trim();
   let data;
   if (key) {
-    data = await aiJson(BOX_PROMPT, [blob], { temperature: 0 });
+    data = await aiJson(BOX_PROMPT, [prep.aiBase64], { temperature: 0, fast: true });
     data.qty = 1;
     data.price = parseFloat(String(data.price || '').replace(',', '.')) || 0;
     data.name = data.name || '';
@@ -295,14 +374,12 @@ export async function scanMedicineFile(file) {
       throw new Error('تعذّر تحميل محرك OCR. أضف مفتاح Gemini أو اتصل بالإنترنت.');
     }
     if (!ocrWorker) ocrWorker = await window.Tesseract.createWorker('fra');
-    const result = await ocrWorker.recognize(blob);
+    const result = await ocrWorker.recognize(prep.blob);
     data = parseOcrLabel(result.data?.text || '');
   }
 
-  const fullSrc = await fileToDataUrl(file).catch(() => '');
-  const cropped = fullSrc ? await autoCenterCrop(fullSrc) : '';
-  data.img = cropped;
-  return { data, fullSrc };
+  data.img = prep.cropped || prep.fullSrc;
+  return { data, fullSrc: prep.fullSrc };
 }
 
 export async function testGeminiConnection() {
@@ -315,8 +392,9 @@ export async function testGeminiConnection() {
   return models.slice(0, 12);
 }
 
-// أداة قص الصور التفاعلية (سحب، تكبير، تدوير، نسب أبعاد)
-export function openImageCropper(openSheet, src, onDone, onCancel) {
+// أداة قص وتعديل حواف الصور التفاعلية (قص حر للحواف الأربع، نسب أبعاد، تكبير، وتدوير)
+export function openImageCropper(openSheet, src, onDone, onCancel, { initialAspect = null } = {}) {
+  if (initialAspect !== null) cropAspect = initialAspect;
   const im = new Image();
   im.onload = () => {
     const IW = im.width;
@@ -333,26 +411,32 @@ export function openImageCropper(openSheet, src, onDone, onCancel) {
 
     const handles = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
     const hp = { nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] };
+    const handleInner = h => {
+      if (h === 'n' || h === 's') return '<b style="width:26px;height:6px;border-radius:4px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.55)"></b>';
+      if (h === 'e' || h === 'w') return '<b style="width:6px;height:26px;border-radius:4px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.55)"></b>';
+      return '<b style="width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.55)"></b>';
+    };
+
     const ratioHtml = '<div class="seg">' +
-      [[0, 'حر'], [4 / 3, '4:3'], [1, 'مربع'], [3 / 4, '3:4']]
+      [[0, 'حر (قص الحواف)'], [4 / 3, '4:3'], [1, 'مربع'], [3 / 4, '3:4']]
         .map(r => `<button type="button" data-r="${r[0]}" class="${Math.abs((cropAspect || 0) - r[0]) < 0.01 ? 'on' : ''}">${r[1]}</button>`)
         .join('') +
       '</div>';
 
     openSheet(
-      `<h2 style="margin:0 0 6px">ضبط إطار الصورة</h2>
-       <div class="msg">اسحب الزوايا لتغيير الإطار، أو داخله لتحريكه، أو استخدم المنزلق للتكبير.</div>
+      `<h2 style="margin:0 0 6px">✂︎ قص وتعديل حواف الصورة</h2>
+       <div class="msg">اسحب أي حافة أو زاوية لقص الزوائد بدقة، واسحب داخل الإطار لتحريكه.</div>
        ${ratioHtml}
-       <div id="cv" style="width:${SW}px;height:${SW}px;margin:0 auto;position:relative;overflow:hidden;border-radius:14px;background:#181e1c;touch-action:none">
+       <div id="cv" style="width:${SW}px;height:${SW}px;margin:0 auto;position:relative;overflow:hidden;border-radius:14px;background:#141a18;touch-action:none">
          <img id="ci" src="${src}" style="position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;width:${IW}px;height:${IH}px;pointer-events:none">
-         <div id="rc" style="position:absolute;border:2px solid #fff;box-shadow:0 0 0 999px rgba(0,0,0,.5);box-sizing:border-box;background-image:linear-gradient(rgba(255,255,255,.3) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.3) 1px,transparent 1px);background-size:33.33% 33.33%">
-           ${handles.map(h => `<i data-h="${h}" style="position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;left:${hp[h][0] * 100}%;top:${hp[h][1] * 100}%;display:flex;align-items:center;justify-content:center"><b style="width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.45)"></b></i>`).join('')}
+         <div id="rc" style="position:absolute;border:2px solid #fff;box-shadow:0 0 0 999px rgba(0,0,0,.55);box-sizing:border-box;background-image:linear-gradient(rgba(255,255,255,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.28) 1px,transparent 1px);background-size:33.33% 33.33%">
+           ${handles.map(h => `<i data-h="${h}" style="position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;left:${hp[h][0] * 100}%;top:${hp[h][1] * 100}%;display:flex;align-items:center;justify-content:center;cursor:pointer">${handleInner(h)}</i>`).join('')}
          </div>
        </div>
        <input type="range" id="zm" min="50" max="400" value="100" style="margin:14px 0;padding:0">
        <div class="row">
          <button type="button" class="btn ghost" id="rt">↻ تدوير</button>
-         <button type="button" class="btn" id="ok2">تم</button>
+         <button type="button" class="btn" id="ok2">حفظ القص</button>
          <button type="button" class="btn ghost" id="cx2">إلغاء</button>
        </div>`
     );
@@ -376,15 +460,21 @@ export function openImageCropper(openSheet, src, onDone, onCancel) {
       const cx = R.x + w / 2, cy = R.y + h / 2;
       if (w / h > a) w = h * a;
       else h = w / a;
-      R = { x: cx - w / 2, y: cy - h / 2, w, h };
+      R = { x: Math.max(0, cx - w / 2), y: Math.max(0, cy - h / 2), w: Math.min(IW, w), h: Math.min(IH, h) };
     };
 
     (() => {
-      const a = cropAspect || 4 / 3;
-      let w = IW * 0.9, h = IH * 0.9;
-      if (w / h > a) w = h * a;
-      else h = w / a;
-      R = { x: (IW - w) / 2, y: (IH - h) / 2, w, h };
+      if (!cropAspect) {
+        // في الوضع الحر: نبدأ بإطار قريب جدًا من الحواف لسهولة سحب المقابض وتنظيف الحواف
+        const padX = Math.round(IW * 0.03);
+        const padY = Math.round(IH * 0.03);
+        R = { x: padX, y: padY, w: Math.max(20, IW - padX * 2), h: Math.max(20, IH - padY * 2) };
+      } else {
+        let w = IW * 0.92, h = IH * 0.92;
+        if (w / h > cropAspect) w = h * cropAspect;
+        else h = w / cropAspect;
+        R = { x: (IW - w) / 2, y: (IH - h) / 2, w, h };
+      }
     })();
 
     document.querySelectorAll('.seg button[data-r]').forEach(btn => {
@@ -478,7 +568,7 @@ export function openImageCropper(openSheet, src, onDone, onCancel) {
       g.translate(c.width, 0);
       g.rotate(Math.PI / 2);
       g.drawImage(im, 0, 0);
-      const rotated = c.toDataURL('image/jpeg', 0.85);
+      const rotated = c.toDataURL('image/jpeg', 0.86);
       openImageCropper(openSheet, rotated, onDone, onCancel);
     };
     document.getElementById('ok2').onclick = () => cutImage(src, R.x, R.y, R.w, R.h).then(onDone);

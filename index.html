@@ -95,16 +95,22 @@
   <!-- ========== التبويب 2: المسح والوصفة ========== -->
   <div class="tab-panel" data-panel="scan">
     <section class="action-grid" aria-label="أدوات المسح والإضافة">
-      <button type="button" class="action-tile primary wide" id="tileScanAdd">
+      <button type="button" class="action-tile primary" id="tileScanAdd">
         <span class="tile-icon" aria-hidden="true">📷</span>
-        <span class="tile-title">مسح علبة وإضافة</span>
-        <span class="muted">صوّر ملصق العلبة (Vignette) لاستخراج الاسم، المادة الفعالة، الصلاحية والسعر تلقائيًا</span>
+        <span class="tile-title">مسح بالكاميرا</span>
+        <span class="muted">التقاط مباشر لملصق العلبة بالذكاء الاصطناعي</span>
+      </button>
+
+      <button type="button" class="action-tile primary" id="tileScanLib">
+        <span class="tile-icon" aria-hidden="true">🖼️</span>
+        <span class="tile-title">من مكتبة الصور</span>
+        <span class="muted">استيراد صورة من جهازك ومسحها بالذكاء الاصطناعي</span>
       </button>
 
       <button type="button" class="action-tile" id="tileScanRem">
         <span class="tile-icon" aria-hidden="true">📤</span>
         <span class="tile-title">مسح وإزالة</span>
-        <span class="muted">إنقاص أو حذف دواء عبر الكاميرا</span>
+        <span class="muted">إنقاص أو حذف دواء (كاميرا أو مكتبة)</span>
       </button>
 
       <button type="button" class="action-tile" id="tileManual">
@@ -116,7 +122,7 @@
       <button type="button" class="action-tile wide" id="tileRx">
         <span class="tile-icon" aria-hidden="true">📋</span>
         <span class="tile-title">مسح وصفة طبية (Ordonnance)</span>
-        <span class="muted">صوّر الوصفة (حتى 3 صور) لمطابقتها مع صيدلية البيت ومعرفة المتوفر والناقص والبدائل</span>
+        <span class="muted">صوّر أو اختر من المكتبة (حتى 3 صور) لمطابقتها مع صيدلية البيت ومعرفة المتوفر والناقص</span>
       </button>
     </section>
 
@@ -277,7 +283,8 @@
 </nav>
 
 <!-- مدخلات الملفات المخفية -->
-<input type="file" id="file" accept="image/*" capture="environment" hidden>
+<input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fileLib" accept="image/*" hidden>
 <input type="file" id="imgf" accept="image/*" hidden>
 <input type="file" id="rxf" accept="image/*" multiple hidden>
 

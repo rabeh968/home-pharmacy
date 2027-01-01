@@ -416,8 +416,9 @@ function openMedForm(data = {}, isRem = false) {
         ${currentFormImg ? `<img id="fImg" class="th" src="${currentFormImg}" alt="صورة">` : '<div id="fImg" class="th ph">📷</div>'}
       </div>
       <div style="display:grid;gap:6px">
-        <button type="button" class="btn ghost sm block" id="fP">📷 صورة العلبة</button>
-        ${currentFullSrc ? '<button type="button" class="btn ghost sm block" id="fC">✂︎ ضبط الإطار</button>' : ''}
+        <button type="button" class="btn ghost sm block" id="fP">📷 تغيير / اختيار صورة</button>
+        ${(currentFullSrc || currentFormImg) ? '<button type="button" class="btn ghost sm block" id="fC">✂︎ قص وتعديل الحواف</button>' : ''}
+        ${currentFormImg ? '<button type="button" class="btn danger sm block" id="fDelImg">حذف الصورة</button>' : ''}
       </div>
     </div>
     <label for="fN">اسم الدواء</label>
@@ -464,11 +465,14 @@ function openMedForm(data = {}, isRem = false) {
 
   const reCrop = () => {
     const draft = readForm();
+    const srcToCrop = currentFullSrc || currentFormImg;
+    if (!srcToCrop) return;
     openImageCropper(
       openSheet,
-      currentFullSrc,
-      cropped => { draft.img = cropped; openMedForm(draft, formIsRem); },
-      () => openMedForm(draft, formIsRem)
+      srcToCrop,
+      cropped => { draft.img = cropped; currentFullSrc = cropped; openMedForm(draft, formIsRem); },
+      () => openMedForm(draft, formIsRem),
+      { initialAspect: 0 }
     );
   };
 
@@ -479,6 +483,15 @@ function openMedForm(data = {}, isRem = false) {
     $('imgf').click();
   };
   if ($('fC')) $('fC').onclick = reCrop;
+  if ($('fDelImg')) {
+    $('fDelImg').onclick = () => {
+      const draft = readForm();
+      draft.img = '';
+      currentFormImg = '';
+      currentFullSrc = '';
+      openMedForm(draft, formIsRem);
+    };
+  }
 
   if ($('dlBtn')) {
     $('dlBtn').onclick = () => {
@@ -504,7 +517,7 @@ function openMedForm(data = {}, isRem = false) {
     }
 
     if (editingItem) {
-      Object.assign(editingItem, d, { img: d.img || editingItem.img });
+      Object.assign(editingItem, d);
       persist();
       closeSheet();
       renderAll();
@@ -967,13 +980,25 @@ function openAvatarSheet() {
   openSheet(`
     <img src="${avatarSrc}" alt="صورة" style="width:65%;max-width:220px;display:block;margin:0 auto;border-radius:20px">
     <div class="btn-row" style="margin-top:14px">
-      <button type="button" class="btn ghost" id="avChg" style="flex:1">تغيير</button>
+      <button type="button" class="btn" id="avCrop" style="flex:1">✂︎ قص وتعديل</button>
+      <button type="button" class="btn ghost" id="avChg">تغيير</button>
       <button type="button" class="btn ghost" id="avDef">الافتراضية</button>
       <button type="button" class="btn danger" id="avDel">إزالة</button>
       <button type="button" class="btn ghost" id="cxBtn">إغلاق</button>
     </div>
   `);
   $('cxBtn').onclick = closeSheet;
+  $('avCrop').onclick = () => {
+    const prevAR = getCropAspect();
+    setCropAspect(1);
+    openImageCropper(
+      openSheet,
+      avatarSrc,
+      cropped => { setCropAspect(prevAR); avatarSrc = cropped; saveAvatar(avatarSrc); renderAvatar(); closeSheet(); showToast('تم حفظ قص الصورة'); },
+      () => { setCropAspect(prevAR); openAvatarSheet(); },
+      { initialAspect: 1 }
+    );
+  };
   $('avChg').onclick = () => { closeSheet(); pickAvatarPhoto(); };
   $('avDef').onclick = () => { avatarSrc = DEFAULT_AVATAR_URL; saveAvatar(avatarSrc); renderAvatar(); closeSheet(); };
   $('avDel').onclick = () => { avatarSrc = ''; saveAvatar(''); renderAvatar(); closeSheet(); };
@@ -1044,18 +1069,47 @@ function wireEvents(lockCtrl) {
       return;
     }
     if (act === 'v') {
-      openSheet(`<img src="${it.img}" style="width:100%;border-radius:14px"><div class="btn-row"><button type="button" class="btn ghost" id="chgImg" style="flex:1">تغيير الصورة</button><button type="button" class="btn" id="cxBtn">إغلاق</button></div>`);
+      openSheet(`
+        <img src="${it.img}" alt="${esc(it.name)}" style="width:100%;max-height:58vh;object-fit:contain;border-radius:14px;background:var(--surface-muted)">
+        <div class="btn-row" style="margin-top:12px">
+          <button type="button" class="btn" id="cropImg" style="flex:1">✂︎ قص وتعديل الحواف</button>
+          <button type="button" class="btn ghost" id="chgImg">📷 تغيير</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn danger" id="remImg">حذف الصورة</button>
+          <button type="button" class="btn ghost" id="cxBtn" style="flex:1">إغلاق</button>
+        </div>
+      `);
       $('cxBtn').onclick = closeSheet;
+      $('cropImg').onclick = () => {
+        openImageCropper(
+          openSheet,
+          it.img,
+          cropped => { it.img = cropped; persist(); renderAll(); closeSheet(); showToast('تم حفظ قص الصورة ✂︎'); },
+          closeSheet,
+          { initialAspect: 0 }
+        );
+      };
       $('chgImg').onclick = () => {
         closeSheet();
-        pendingImageCb = url => openImageCropper(openSheet, url, r => { it.img = r; persist(); renderAll(); closeSheet(); }, closeSheet);
+        pendingImageCb = url => openImageCropper(openSheet, url, r => { it.img = r; persist(); renderAll(); closeSheet(); showToast('تم تحديث الصورة'); }, closeSheet, { initialAspect: 0 });
         $('imgf').value = '';
         $('imgf').click();
+      };
+      $('remImg').onclick = () => {
+        const prevImg = it.img;
+        it.img = '';
+        persist();
+        renderAll();
+        closeSheet();
+        showToast('تم حذف الصورة', {
+          undo: () => { it.img = prevImg; persist(); renderAll(); }
+        });
       };
       return;
     }
     if (act === 'i') {
-      pendingImageCb = url => openImageCropper(openSheet, url, r => { it.img = r; persist(); renderAll(); closeSheet(); }, closeSheet);
+      pendingImageCb = url => openImageCropper(openSheet, url, r => { it.img = r; persist(); renderAll(); closeSheet(); showToast('تم حفظ الصورة'); }, closeSheet, { initialAspect: 0 });
       $('imgf').value = '';
       $('imgf').click();
       return;
@@ -1091,13 +1145,15 @@ function wireEvents(lockCtrl) {
     if (it) { editingItem = it; currentFullSrc = ''; openMedForm(it, false); }
   });
 
-  // تبويب المسح والوصفة
-  $('tileScanAdd').addEventListener('click', () => { scanMode = 'add'; $('file').value = ''; $('file').click(); });
-  $('tileScanRem').addEventListener('click', () => { scanMode = 'rem'; $('file').value = ''; $('file').click(); });
+  // تبويب المسح والوصفة (كاميرا مباشرة + مكتبة الصور بالذكاء الاصطناعي)
+  $('tileScanAdd').addEventListener('click', () => { scanMode = 'add'; $('fileCam').value = ''; $('fileCam').click(); });
+  $('tileScanLib').addEventListener('click', () => { scanMode = 'add'; $('fileLib').value = ''; $('fileLib').click(); });
+  $('tileScanRem').addEventListener('click', () => { scanMode = 'rem'; $('fileLib').value = ''; $('fileLib').click(); });
   $('tileManual').addEventListener('click', openManualAdd);
   $('tileRx').addEventListener('click', () => { $('rxf').value = ''; $('rxf').click(); });
 
-  $('file').addEventListener('change', e => { if (e.target.files[0]) handleScanBox(e.target.files[0]); });
+  $('fileCam').addEventListener('change', e => { if (e.target.files[0]) handleScanBox(e.target.files[0]); });
+  $('fileLib').addEventListener('change', e => { if (e.target.files[0]) handleScanBox(e.target.files[0]); });
   $('rxf').addEventListener('change', e => { if (e.target.files.length) handleScanRx(e.target.files); });
   $('imgf').addEventListener('change', e => {
     const f = e.target.files[0];
