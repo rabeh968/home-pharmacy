@@ -231,20 +231,74 @@ function renderPharmacy() {
     ? `💰 قيمة الأدوية: <bdi>${fnum(sum.totalValue)} دج</bdi>${sum.expiredValue ? ` · منتهية: <bdi>${fnum(sum.expiredValue)} دج</bdi>` : ''}`
     : `${items.length} دواء (${sum.totalBoxes} علبة)`;
 
-  // التنبيهات الذكية
-  const alerts = [];
-  if (sum.expiredNames.length) {
-    alerts.push(`<div class="al s-r">⚠️ منتهية الصلاحية: <bdi>${esc(sum.expiredNames.join('، '))}</bdi></div>`);
+  // مركز التنبيهات الذكية (موحّد، مضغوط، بدون تكرار، وقابل للطي)
+  const dupGroups = getDuplicateDciGroups(items);
+  const rows = [];
+  const summaryPills = [];
+
+  if (sum.expiredItems.length) {
+    summaryPills.push(`<span class="badge b-r">${sum.expiredItems.length} منتهية</span>`);
+    rows.push(`
+      <div class="al-row s-r">
+        <div class="al-row-head">
+          <span class="al-row-title">⛔ منتهية الصلاحية</span>
+          <span class="badge b-r">${sum.expiredItems.length}</span>
+        </div>
+        <div class="al-chips">
+          ${sum.expiredItems.map(x => `<button type="button" class="al-chip danger" data-alert-med="${esc(x.id)}"><bdi>${esc(x.name)}</bdi><small>منذ ${x.days}ي</small></button>`).join('')}
+        </div>
+      </div>
+    `);
   }
-  if (sum.soonNames.length) {
-    alerts.push(`<div class="al s-o">⏳ تنتهي قريباً: <bdi>${esc(sum.soonNames.join('، '))}</bdi></div>`);
+
+  if (sum.soonItems.length) {
+    summaryPills.push(`<span class="badge b-o">${sum.soonItems.length} قريبة الانتهاء</span>`);
+    rows.push(`
+      <div class="al-row s-o">
+        <div class="al-row-head">
+          <span class="al-row-title">⏳ تنتهي قريبًا</span>
+          <span class="badge b-o">${sum.soonItems.length}</span>
+        </div>
+        <div class="al-chips">
+          ${sum.soonItems.map(x => `<button type="button" class="al-chip warn" data-alert-med="${esc(x.id)}"><bdi>${esc(x.name)}</bdi><small>${x.days}ي</small></button>`).join('')}
+        </div>
+      </div>
+    `);
   }
-  for (const dup of getDuplicateDciGroups(items)) {
-    alerts.push(
-      `<div class="al s-o">🔁 تكرار المادة الفعالة (${esc(dup.dci)}): <bdi>${esc(dup.names.join('، '))}</bdi>. لا تجمع بينها في اليوم نفسه دون استشارة الصيدلي.</div>`
-    );
+
+  if (dupGroups.length) {
+    summaryPills.push(`<span class="badge b-o">${dupGroups.length} تكرار مادة فعالة</span>`);
+    rows.push(`
+      <div class="al-row s-o">
+        <div class="al-row-head">
+          <span class="al-row-title">🔁 تكرار المادة الفعالة</span>
+          <span class="badge b-o">${dupGroups.length}</span>
+        </div>
+        ${dupGroups.map(dup => `
+          <div class="al-dci-group">
+            <span class="al-dci-label">${esc(dup.dci)}</span>
+            ${dup.meds.map(m => `<button type="button" class="al-chip" data-alert-med="${esc(m.id)}"><bdi>${esc(m.name)}</bdi></button>`).join('')}
+          </div>
+        `).join('')}
+        <div class="al-note">لا تجمع بين أدوية نفس المادة الفعالة في اليوم نفسه دون استشارة الصيدلي.</div>
+      </div>
+    `);
   }
-  $('alertsWrap').innerHTML = alerts.join('');
+
+  let alertsCollapsed = false;
+  try { alertsCollapsed = sessionStorage.getItem('meds-al-collapsed') === '1'; } catch {}
+  $('alertsWrap').innerHTML = rows.length ? `
+    <section class="alerts-hub${alertsCollapsed ? ' collapsed' : ''}" id="alertsHub">
+      <button type="button" class="alerts-hub-head" id="alertsToggleBtn" aria-expanded="${!alertsCollapsed}">
+        <span class="alerts-hub-title">
+          <span>🔔 تنبيهات ذكية</span>
+          <span class="alerts-hub-pills">${summaryPills.join('')}</span>
+        </span>
+        <span class="alerts-chevron" aria-hidden="true">▲</span>
+      </button>
+      <div class="alerts-hub-body">${rows.join('')}</div>
+    </section>
+  ` : '';
 
   fillDropdownFilters();
 
@@ -609,15 +663,23 @@ function openManualAdd() {
 
 // ---------- المسح الضوئي لعلبة الدواء ----------
 async function handleScanBox(file) {
-  openSheet('<h2 style="margin:0 0 6px">جاري قراءة الملصق…</h2><div class="msg">جاري تحليل صورة العلبة (قد تستغرق أول مرة بضع ثوانٍ)</div>');
+  openSheet('<h2 style="margin:0 0 6px">جاري قراءة الملصق…</h2><div class="msg" id="scanStageMsg">جاري ضغط وتجهيز الصورة…</div>');
   try {
-    const { data, fullSrc } = await scanMedicineFile(file);
+    const { data, fullSrc, elapsedMs } = await scanMedicineFile(file, {
+      onStage: txt => {
+        const el = $('scanStageMsg');
+        if (el) el.textContent = txt;
+      }
+    });
     editingItem = null;
     currentFullSrc = fullSrc;
     openMedForm(data, scanMode === 'rem');
     if (!data.expiry || !data.name) {
       $('fm').textContent = 'راجع الحقول وأكمل ما لم يقرأه التطبيق.';
       $('fm').className = 'msg err';
+    } else if (elapsedMs) {
+      $('fm').textContent = `⚡ تمت القراءة خلال ${(elapsedMs / 1000).toFixed(1)} ثانية`;
+      $('fm').className = 'msg';
     }
   } catch (err) {
     openSheet(`
@@ -1418,6 +1480,24 @@ function wireEvents(lockCtrl) {
         persist();
         renderAll();
       }
+    }
+  });
+
+  // مركز التنبيهات الذكية (طي/فتح + النقر على شريحة دواء لفتحه مباشرة)
+  $('alertsWrap').addEventListener('click', e => {
+    const toggle = e.target.closest('#alertsToggleBtn');
+    if (toggle) {
+      const hub = $('alertsHub');
+      if (!hub) return;
+      const collapsed = hub.classList.toggle('collapsed');
+      toggle.setAttribute('aria-expanded', String(!collapsed));
+      try { sessionStorage.setItem('meds-al-collapsed', collapsed ? '1' : '0'); } catch {}
+      return;
+    }
+    const chip = e.target.closest('[data-alert-med]');
+    if (chip) {
+      const it = items.find(i => i.id === chip.dataset.alertMed);
+      if (it) { editingItem = it; currentFullSrc = ''; openMedForm(it, false); }
     }
   });
 

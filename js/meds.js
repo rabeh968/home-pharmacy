@@ -36,7 +36,15 @@ export function esc(s) {
 }
 
 export function norm(s) {
-  return String(s || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g, '');
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u064b-\u065f\u0670]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0600-\u06ff]/g, '');
 }
 
 export function endOfMonth(ym) {
@@ -95,7 +103,17 @@ export function getDuplicatesOf(items, target) {
   const d = norm(target.dci);
   if (d.length <= 3) return [];
   const tn = norm(target.name);
-  return items.filter(o => o.id !== target.id && norm(o.dci) === d && norm(o.name) !== tn);
+  const seen = new Set();
+  const out = [];
+  for (const o of items) {
+    if (o.id === target.id) continue;
+    if (norm(o.dci) !== d) continue;
+    const on = norm(o.name);
+    if (!on || on === tn || seen.has(on)) continue;
+    seen.add(on);
+    out.push(o);
+  }
+  return out;
 }
 
 export function getDuplicateDciGroups(items) {
@@ -103,15 +121,32 @@ export function getDuplicateDciGroups(items) {
   for (const it of items) {
     const d = norm(it.dci);
     if (d.length <= 3) continue;
+    const exp = daysUntilExpiry(it.expiry);
+    if (exp !== null && exp < 0) continue; // لا نجمع الأدوية المنتهية مع الصالحة
     const list = map.get(d) || [];
     list.push(it);
     map.set(d, list);
   }
   const alerts = [];
-  for (const [, arr] of map) {
-    const names = [...new Set(arr.map(i => i.name))];
-    if (names.length > 1) {
-      alerts.push({ dci: arr[0].dci, names });
+  for (const [dciKey, arr] of map) {
+    const byName = new Map();
+    for (const it of arr) {
+      const nk = norm(it.name);
+      if (!nk || byName.has(nk)) continue;
+      byName.set(nk, { id: it.id, name: String(it.name || '').trim() });
+    }
+    if (byName.size > 1) {
+      // نختار الصيغة الأوضح لاسم المادة الفعالة (تفضيل الشكل القياسي بدون أحرف كبيرة مفرطة)
+      const bestDci = arr
+        .map(i => String(i.dci || '').trim())
+        .sort((a, b) => a.length - b.length)[0];
+      const meds = [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+      alerts.push({
+        dciKey,
+        dci: bestDci,
+        names: meds.map(m => m.name),
+        meds
+      });
     }
   }
   return alerts;
@@ -124,8 +159,8 @@ export function computeSummary(items) {
   let totalValue = 0;
   let expiredValue = 0;
   let soonValue = 0;
-  const expiredNames = [];
-  const soonNames = [];
+  const expiredItems = [];
+  const soonItems = [];
 
   for (const it of items) {
     const qty = it.qty || 1;
@@ -135,15 +170,18 @@ export function computeSummary(items) {
     if (d !== null && d < 0) {
       expiredQty += qty;
       expiredValue += val;
-      expiredNames.push(it.name);
+      expiredItems.push({ id: it.id, name: it.name, days: Math.abs(d) });
     } else if (d !== null && d <= 90) {
       soonQty += qty;
       soonValue += val;
-      soonNames.push(`${it.name} (${d} يوم)`);
+      soonItems.push({ id: it.id, name: it.name, days: d });
     } else {
       validQty += qty;
     }
   }
+
+  expiredItems.sort((a, b) => b.days - a.days);
+  soonItems.sort((a, b) => a.days - b.days);
 
   return {
     expiredQty,
@@ -153,8 +191,10 @@ export function computeSummary(items) {
     totalValue,
     expiredValue,
     soonValue,
-    expiredNames,
-    soonNames
+    expiredItems,
+    soonItems,
+    expiredNames: expiredItems.map(x => x.name),
+    soonNames: soonItems.map(x => `${x.name} (${x.days} يوم)`)
   };
 }
 

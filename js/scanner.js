@@ -2,9 +2,9 @@
 import { KEYS } from './storage.js';
 
 export const BOX_PROMPT =
-  'هذه صورة علبة دواء (غالبا جزائرية، عليها ملصق vignette). استخرج البيانات وأعد JSON فقط بالشكل: ' +
-  '{"name":"الاسم التجاري بحروف لاتينية","dci":"المادة الفعالة","dosage":"مثل 500 mg","form":"الشكل مثل comprimé","lot":"رقم الدفعة LOT","expiry":"YYYY-MM","price":"السعر PPA بالدينار رقماً فقط مثل 96.19"}. ' +
-  'تاريخ الانتهاء هو الحقل EXP أو PER وليس FAB (تاريخ الصنع). إن كان مكتوبا 03/2029 أو 03/29 فالنتيجة 2029-03. إن لم تجد قيمة اتركها نصا فارغا ولا تخمن.';
+  'صورة علبة دواء (غالبًا جزائرية بملصق vignette). أعد JSON فقط: ' +
+  '{"name":"الاسم التجاري القصير فقط بحروف لاتينية","dci":"المادة الفعالة فقط","dosage":"مثل 500 mg","form":"مثل comprimé","lot":"LOT","expiry":"YYYY-MM","price":"سعر PPA رقماً فقط"}. ' +
+  'expiry هو EXP/PER وليس FAB (03/29→2029-03). اترك غير الواضح "".';
 
 export const RX_PROMPT =
   'هذه صورة وصفة طبية (ordonnance)، قد تكون مطبوعة أو بخط اليد، بالفرنسية أو العربية. استخرج الأدوية الموصوفة فقط. أعد JSON فقط بالشكل ' +
@@ -26,100 +26,90 @@ export function blobToBase64(blob) {
   });
 }
 
-export function shrinkImageBlob(file, maxSide = 1400) {
+async function decodeImageSource(file) {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bmp = await createImageBitmap(file);
+      return { source: bmp, width: bmp.width, height: bmp.height, close: () => bmp.close() };
+    } catch {}
+  }
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file);
     const im = new Image();
-    im.onload = () => {
-      const s = Math.min(1, maxSide / Math.max(im.width, im.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(im.width * s);
-      c.height = Math.round(im.height * s);
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      c.toBlob(b => (b ? res(b) : rej(new Error('img'))), 'image/jpeg', 0.85);
-    };
-    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
-    im.src = url;
-  });
-}
-
-export function fileToDataUrl(file, maxSide = 1000) {
-  return new Promise((res, rej) => {
-    const url = URL.createObjectURL(file);
-    const im = new Image();
-    im.onload = () => {
-      const s = Math.min(1, maxSide / Math.max(im.width, im.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(im.width * s);
-      c.height = Math.round(im.height * s);
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      res(c.toDataURL('image/jpeg', 0.85));
-    };
-    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
-    im.src = url;
-  });
-}
-
-export function prepareScanImage(file, aiMaxSide = 1024, displayMaxSide = 1000) {
-  return new Promise((res, rej) => {
-    const url = URL.createObjectURL(file);
-    const im = new Image();
-    im.onload = () => {
-      try {
-        const iw = im.width;
-        const ih = im.height;
-        // 1) نسخة خفيفة وسريعة للذكاء الاصطناعي (1024px @ 0.78)
-        const sAi = Math.min(1, aiMaxSide / Math.max(iw, ih));
-        const cAi = document.createElement('canvas');
-        cAi.width = Math.round(iw * sAi);
-        cAi.height = Math.round(ih * sAi);
-        cAi.getContext('2d').drawImage(im, 0, 0, cAi.width, cAi.height);
-        const aiDataUrl = cAi.toDataURL('image/jpeg', 0.78);
-        const aiBase64 = aiDataUrl.split(',')[1];
-
-        // 2) نسخة كاملة للعرض والقص (نعيد استخدام نفس الصورة إذا كان المقاس متقاربًا)
-        let fullSrc = aiDataUrl;
-        if (displayMaxSide !== aiMaxSide && Math.max(iw, ih) > aiMaxSide) {
-          const sDisp = Math.min(1, displayMaxSide / Math.max(iw, ih));
-          const cDisp = document.createElement('canvas');
-          cDisp.width = Math.round(iw * sDisp);
-          cDisp.height = Math.round(ih * sDisp);
-          cDisp.getContext('2d').drawImage(im, 0, 0, cDisp.width, cDisp.height);
-          fullSrc = cDisp.toDataURL('image/jpeg', 0.84);
-        }
-
-        // 3) مصغّرة تلقائية مباشرة دون إعادة فك ترميز الصورة
-        let cw = iw, ch = ih;
-        const ar = cropAspect || 4 / 3;
-        if (cw / ch > ar) cw = ch * ar;
-        else ch = cw / ar;
-        const sx = (iw - cw) / 2;
-        const sy = (ih - ch) / 2;
-        const k = Math.min(1, 600 / Math.max(cw, ch));
-        const cThumb = document.createElement('canvas');
-        cThumb.width = Math.round(cw * k);
-        cThumb.height = Math.round(ch * k);
-        cThumb.getContext('2d').drawImage(im, sx, sy, cw, ch, 0, 0, cThumb.width, cThumb.height);
-        const cropped = cThumb.toDataURL('image/jpeg', 0.84);
-
-        cAi.toBlob(
-          blob => {
-            URL.revokeObjectURL(url);
-            res({ blob, aiBase64, fullSrc, cropped });
-          },
-          'image/jpeg',
-          0.78
-        );
-      } catch (err) {
-        URL.revokeObjectURL(url);
-        rej(err);
-      }
-    };
+    im.onload = () => res({ source: im, width: im.width, height: im.height, close: () => URL.revokeObjectURL(url) });
     im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('تعذّر قراءة الصورة')); };
     im.src = url;
   });
+}
+
+export async function shrinkImageBlob(file, maxSide = 1200) {
+  const img = await decodeImageSource(file);
+  try {
+    const s = Math.min(1, maxSide / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * s));
+    c.height = Math.max(1, Math.round(img.height * s));
+    c.getContext('2d').drawImage(img.source, 0, 0, c.width, c.height);
+    return await new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('img'))), 'image/jpeg', 0.8));
+  } finally {
+    img.close();
+  }
+}
+
+export async function fileToDataUrl(file, maxSide = 1000) {
+  const img = await decodeImageSource(file);
+  try {
+    const s = Math.min(1, maxSide / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * s));
+    c.height = Math.max(1, Math.round(img.height * s));
+    c.getContext('2d').drawImage(img.source, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.84);
+  } finally {
+    img.close();
+  }
+}
+
+export async function prepareScanImage(file, { aiMaxSide = 768, aiQuality = 0.72, needBlob = false } = {}) {
+  const img = await decodeImageSource(file);
+  try {
+    const iw = img.width;
+    const ih = img.height;
+
+    // 1) نسخة مضغوطة وسريعة جدًا للذكاء الاصطناعي (768px @ 0.72 ≈ 60-85KB)
+    const sAi = Math.min(1, aiMaxSide / Math.max(iw, ih));
+    const cAi = document.createElement('canvas');
+    cAi.width = Math.max(1, Math.round(iw * sAi));
+    cAi.height = Math.max(1, Math.round(ih * sAi));
+    cAi.getContext('2d').drawImage(img.source, 0, 0, cAi.width, cAi.height);
+    const aiDataUrl = cAi.toDataURL('image/jpeg', aiQuality);
+    const aiBase64 = aiDataUrl.split(',')[1];
+
+    // 2) مصغّرة تلقائية مباشرة للعرض في بطاقة الدواء
+    let cw = iw;
+    let ch = ih;
+    const ar = cropAspect || 4 / 3;
+    if (cw / ch > ar) cw = ch * ar;
+    else ch = cw / ar;
+    const sx = (iw - cw) / 2;
+    const sy = (ih - ch) / 2;
+    const k = Math.min(1, 560 / Math.max(cw, ch));
+    const cThumb = document.createElement('canvas');
+    cThumb.width = Math.max(1, Math.round(cw * k));
+    cThumb.height = Math.max(1, Math.round(ch * k));
+    cThumb.getContext('2d').drawImage(img.source, sx, sy, cw, ch, 0, 0, cThumb.width, cThumb.height);
+    const cropped = cThumb.toDataURL('image/jpeg', 0.82);
+
+    // 3) Blob فقط عند الحاجة لـ Tesseract OCR المحلي (لا نضيّع وقتًا معه عند وجود Gemini)
+    let blob = null;
+    if (needBlob) {
+      blob = await new Promise((res, rej) => cAi.toBlob(b => (b ? res(b) : rej(new Error('img'))), 'image/jpeg', 0.82));
+    }
+
+    return { blob, aiBase64, fullSrc: aiDataUrl, cropped };
+  } finally {
+    img.close();
+  }
 }
 
 export function cutImage(src, x, y, w, h) {
@@ -193,8 +183,54 @@ export function parseOcrLabel(text) {
 }
 
 const AUTO_MODEL_KEY = 'meds-auto-gmodel';
+const FAST_CFG_KEY = 'meds-fast-cfg-v3';
 
-async function discoverFlashModels(key) {
+function loadFastCfgCache() {
+  try {
+    const raw = localStorage.getItem(FAST_CFG_KEY);
+    const obj = raw ? JSON.parse(raw) : null;
+    return obj && typeof obj === 'object' ? obj : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveFastCfgForModel(model, tier) {
+  try {
+    const cache = loadFastCfgCache();
+    cache[model] = tier;
+    localStorage.setItem(FAST_CFG_KEY, JSON.stringify(cache));
+  } catch {}
+}
+
+export function isGemini3OrNewer(model) {
+  return /gemini-(?:[3-9]|\d{2,})(?:\.\d+)?/i.test(String(model || ''));
+}
+
+export function getFastThinkingTiers(model, fast = true) {
+  if (!fast) return ['none'];
+  const cached = loadFastCfgCache()[model];
+  const base = isGemini3OrNewer(model)
+    ? ['minimal', 'low', 'none']
+    : ['zero', 'minimal', 'low128', 'none'];
+  return cached && base.includes(cached) ? [cached, ...base.filter(t => t !== cached)] : base;
+}
+
+export function buildGenerationConfig(model, { jsonMode = false, temperature = 0.2, tier = 'none' } = {}) {
+  const cfg = {};
+  if (jsonMode) cfg.responseMimeType = 'application/json';
+  // توصي Google بعدم تغيير temperature على نماذج Gemini 3.x لتجنب أخطاء أو بطء غير متوقع
+  if (!isGemini3OrNewer(model) && typeof temperature === 'number') {
+    cfg.temperature = temperature;
+  }
+  if (tier === 'minimal') cfg.thinkingConfig = { thinkingLevel: 'minimal' };
+  else if (tier === 'low') cfg.thinkingConfig = { thinkingLevel: 'low' };
+  else if (tier === 'zero') cfg.thinkingConfig = { thinkingBudget: 0 };
+  else if (tier === 'low128') cfg.thinkingConfig = { thinkingBudget: 128 };
+  return cfg;
+}
+
+async function discoverFlashModels(key, { preferLite = false } = {}) {
   const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100', {
     headers: { 'x-goog-api-key': key }
   });
@@ -218,10 +254,10 @@ async function discoverFlashModels(key) {
     const score = s => {
       let sc = 0;
       const ver = s.match(/gemini-(\d+(?:\.\d+)?)/i);
-      if (ver) sc += parseFloat(ver[1]) * 100;
+      if (ver) sc += parseFloat(ver[1]) * 40;
       if (/flash/i.test(s)) sc += 30;
-      if (!/lite/i.test(s)) sc += 15;
-      if (!/preview|exp/i.test(s)) sc += 8;
+      if (!/preview|exp/i.test(s)) sc += 50; // تفضيل النماذج المستقرة السريعة على النسخ التجريبية
+      if (/lite/i.test(s)) sc += preferLite ? 35 : 12; // Flash-Lite هو الأسرع لقراءة الملصقات
       return sc;
     };
     return score(b) - score(a);
@@ -244,16 +280,120 @@ function extractJsonText(json) {
   return JSON.parse(cleaned || '{}');
 }
 
-async function callGeminiModel(model, key, body) {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body }
-  );
-  const json = await res.json().catch(() => ({}));
-  return { res, json };
+function extractPlainText(json) {
+  const parts = json?.candidates?.[0]?.content?.parts || [];
+  const answerParts = parts.filter(p => !p.thought && typeof p.text === 'string' && p.text.trim());
+  const raw = answerParts.length ? answerParts.map(p => p.text).join('\n') : parts.map(p => p.text || '').join('\n');
+  return raw.trim();
 }
 
-export async function aiJson(prompt, imgInputs = null, { temperature = 0.2, fast = true } = {}) {
+async function callGeminiModel(model, key, body, timeoutMs = 20000) {
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const tid = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body,
+        ...(ctrl ? { signal: ctrl.signal } : {})
+      }
+    );
+    const json = await res.json().catch(() => ({}));
+    return { res, json };
+  } catch (err) {
+    if (err?.name === 'AbortError') throw new Error('انتهت مهلة الاتصال بالنموذج (20 ثانية)');
+    throw err;
+  } finally {
+    if (tid) clearTimeout(tid);
+  }
+}
+
+async function runGeminiRequest({
+  key,
+  payloadBuilder,
+  jsonMode = false,
+  temperature = 0.2,
+  fast = true,
+  preferLite = false,
+  errorHint = 'تحقق من إعدادات Gemini في تبويب «الإعدادات».'
+}) {
+  const savedPick = (localStorage.getItem(KEYS.gmodel) || '').trim();
+  const tried = new Set();
+  let queue = getInitialModelCandidates();
+  let discovered = false;
+  let lastErr = 'خطأ من Gemini';
+
+  if (queue.length === 0) {
+    discovered = true;
+    try {
+      queue = await discoverFlashModels(key, { preferLite });
+    } catch (e) {
+      lastErr = e.message || lastErr;
+      queue = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3-flash-preview'];
+    }
+  }
+
+  while (queue.length > 0) {
+    const model = queue.shift();
+    if (!model || tried.has(model)) continue;
+    tried.add(model);
+
+    const tiers = getFastThinkingTiers(model, fast);
+    try {
+      let res = null;
+      let json = null;
+      let usedTier = tiers[0];
+
+      for (let i = 0; i < tiers.length; i++) {
+        usedTier = tiers[i];
+        const generationConfig = buildGenerationConfig(model, { jsonMode, temperature, tier: usedTier });
+        const body = JSON.stringify(payloadBuilder(generationConfig));
+        ({ res, json } = await callGeminiModel(model, key, body));
+
+        if (res.ok) break;
+        const errMsg = json?.error?.message || `HTTP ${res.status}`;
+        if (res.status === 401 || res.status === 403) throw new Error(errMsg);
+        if (res.status === 400 && /API key/i.test(errMsg)) throw new Error(errMsg);
+
+        // إن رفض النموذج thinkingLevel / thinkingBudget نجرّب المستوى الأسرع التالي فورًا
+        const isConfigReject = res.status === 400 && /thinking|budget|level|invalid argument|temperature/i.test(errMsg);
+        if (!isConfigReject) break;
+      }
+
+      if (res && res.ok) {
+        try {
+          localStorage.setItem(AUTO_MODEL_KEY, model);
+          if (fast) saveFastCfgForModel(model, usedTier);
+          if (savedPick && savedPick !== model && tried.has(savedPick)) {
+            localStorage.setItem(KEYS.gmodel, model);
+          }
+        } catch {}
+        return { json, model };
+      }
+      lastErr = json?.error?.message || (res ? `HTTP ${res.status}` : lastErr);
+    } catch (e) {
+      if (e.message && /API key|permission|forbidden/i.test(e.message)) throw e;
+      lastErr = e.message || lastErr;
+    }
+
+    if (queue.length === 0 && !discovered) {
+      discovered = true;
+      try {
+        const liveModels = await discoverFlashModels(key, { preferLite });
+        const fresh = liveModels.filter(m => !tried.has(m));
+        queue.push(...fresh);
+      } catch (e) {
+        lastErr = e.message || lastErr;
+      }
+    }
+  }
+
+  throw new Error(`${lastErr} — ${errorHint}`);
+}
+
+export async function aiJson(prompt, imgInputs = null, { temperature = 0.1, fast = true, preferLite = false } = {}) {
   const key = (localStorage.getItem(KEYS.gkey) || '').trim();
   if (!key) throw new Error('أضف مفتاح Gemini من تبويب «الإعدادات» أولاً لاستعمال هذه الميزة.');
 
@@ -265,83 +405,16 @@ export async function aiJson(prompt, imgInputs = null, { temperature = 0.2, fast
     }
   }
 
-  const makeBody = useNoThink => JSON.stringify({
-    contents: [{ parts }],
-    generationConfig: {
-      responseMimeType: 'application/json',
-      temperature,
-      ...(useNoThink ? { thinkingConfig: { thinkingBudget: 0 } } : {})
-    }
+  const { json } = await runGeminiRequest({
+    key,
+    payloadBuilder: generationConfig => ({ contents: [{ parts }], generationConfig }),
+    jsonMode: true,
+    temperature,
+    fast,
+    preferLite,
+    errorHint: 'افتح «الإعدادات ← مفتاح Gemini ← اختبار الاتصال» للتحقق من النماذج المتاحة.'
   });
-
-  const fastBody = makeBody(fast);
-  const plainBody = makeBody(false);
-
-  const savedPick = (localStorage.getItem(KEYS.gmodel) || '').trim();
-  const tried = new Set();
-  let queue = getInitialModelCandidates();
-  let discovered = false;
-  let lastErr = 'خطأ من Gemini';
-
-  if (queue.length === 0) {
-    discovered = true;
-    try {
-      queue = await discoverFlashModels(key);
-    } catch (e) {
-      lastErr = e.message || lastErr;
-      queue = ['gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-2.0-flash'];
-    }
-  }
-
-  while (queue.length > 0) {
-    const model = queue.shift();
-    if (!model || tried.has(model)) continue;
-    tried.add(model);
-
-    try {
-      let { res, json } = await callGeminiModel(model, key, fastBody);
-      // إن رفض النموذج thinkingConfig نعيد فورًا على نفس النموذج بدونه
-      if (!res.ok && res.status === 400 && fast && /thinking/i.test(json?.error?.message || '')) {
-        ({ res, json } = await callGeminiModel(model, key, plainBody));
-      }
-      if (res.ok) {
-        try {
-          localStorage.setItem(AUTO_MODEL_KEY, model);
-          // إذا كان النموذج اليدوي القديم معطلاً نحدّثه بالنموذج العامل حتى لا يتأخر المسح القادم
-          if (savedPick && savedPick !== model && tried.has(savedPick)) {
-            localStorage.setItem(KEYS.gmodel, model);
-          }
-        } catch {}
-        return extractJsonText(json);
-      }
-      lastErr = json.error?.message || `HTTP ${res.status}`;
-      if (res.status === 401 || res.status === 403) throw new Error(lastErr);
-      if (res.status === 400 && /API key/i.test(lastErr)) throw new Error(lastErr);
-    } catch (e) {
-      if (e.message && /API key|permission|forbidden/i.test(e.message)) throw e;
-      lastErr = e.message || lastErr;
-    }
-
-    if (queue.length === 0 && !discovered) {
-      discovered = true;
-      try {
-        const liveModels = await discoverFlashModels(key);
-        const fresh = liveModels.filter(m => !tried.has(m));
-        queue.push(...fresh);
-      } catch (e) {
-        lastErr = e.message || lastErr;
-      }
-    }
-  }
-
-  throw new Error(`${lastErr} — افتح «الإعدادات ← مفتاح Gemini ← اختبار الاتصال» للتحقق من النماذج المتاحة.`);
-}
-
-function extractPlainText(json) {
-  const parts = json?.candidates?.[0]?.content?.parts || [];
-  const answerParts = parts.filter(p => !p.thought && typeof p.text === 'string' && p.text.trim());
-  const raw = answerParts.length ? answerParts.map(p => p.text).join('\n') : parts.map(p => p.text || '').join('\n');
-  return raw.trim();
+  return extractJsonText(json);
 }
 
 export async function aiChat(systemInstruction, historyMessages, { temperature = 0.35, fast = true } = {}) {
@@ -353,76 +426,21 @@ export async function aiChat(systemInstruction, historyMessages, { temperature =
     parts: [{ text: String(m.text || '') }]
   }));
 
-  const makeBody = useNoThink => JSON.stringify({
-    system_instruction: { parts: [{ text: systemInstruction }] },
-    contents,
-    generationConfig: {
-      temperature,
-      ...(useNoThink ? { thinkingConfig: { thinkingBudget: 0 } } : {})
-    }
+  const { json, model } = await runGeminiRequest({
+    key,
+    payloadBuilder: generationConfig => ({
+      system_instruction: { parts: [{ text: systemInstruction }] },
+      contents,
+      generationConfig
+    }),
+    jsonMode: false,
+    temperature,
+    fast,
+    preferLite: false
   });
-
-  const fastBody = makeBody(fast);
-  const plainBody = makeBody(false);
-
-  const savedPick = (localStorage.getItem(KEYS.gmodel) || '').trim();
-  const tried = new Set();
-  let queue = getInitialModelCandidates();
-  let discovered = false;
-  let lastErr = 'خطأ من Gemini';
-
-  if (queue.length === 0) {
-    discovered = true;
-    try {
-      queue = await discoverFlashModels(key);
-    } catch (e) {
-      lastErr = e.message || lastErr;
-      queue = ['gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-2.0-flash'];
-    }
-  }
-
-  while (queue.length > 0) {
-    const model = queue.shift();
-    if (!model || tried.has(model)) continue;
-    tried.add(model);
-
-    try {
-      let { res, json } = await callGeminiModel(model, key, fastBody);
-      if (!res.ok && res.status === 400 && fast && /thinking/i.test(json?.error?.message || '')) {
-        ({ res, json } = await callGeminiModel(model, key, plainBody));
-      }
-      if (res.ok) {
-        try {
-          localStorage.setItem(AUTO_MODEL_KEY, model);
-          if (savedPick && savedPick !== model && tried.has(savedPick)) {
-            localStorage.setItem(KEYS.gmodel, model);
-          }
-        } catch {}
-        const reply = extractPlainText(json);
-        if (reply) return { reply, model };
-        throw new Error('لم يصل رد نصي من النموذج.');
-      }
-      lastErr = json.error?.message || `HTTP ${res.status}`;
-      if (res.status === 401 || res.status === 403) throw new Error(lastErr);
-      if (res.status === 400 && /API key/i.test(lastErr)) throw new Error(lastErr);
-    } catch (e) {
-      if (e.message && /API key|permission|forbidden/i.test(e.message)) throw e;
-      lastErr = e.message || lastErr;
-    }
-
-    if (queue.length === 0 && !discovered) {
-      discovered = true;
-      try {
-        const liveModels = await discoverFlashModels(key);
-        const fresh = liveModels.filter(m => !tried.has(m));
-        queue.push(...fresh);
-      } catch (e) {
-        lastErr = e.message || lastErr;
-      }
-    }
-  }
-
-  throw new Error(`${lastErr} — تحقق من إعدادات Gemini في تبويب «الإعدادات».`);
+  const reply = extractPlainText(json);
+  if (!reply) throw new Error('لم يصل رد نصي من النموذج.');
+  return { reply, model };
 }
 
 function loadScriptOnce(src) {
@@ -443,18 +461,28 @@ function loadScriptOnce(src) {
   });
 }
 
-export async function scanMedicineFile(file) {
-  // فك ترميز الصورة مرة واحدة فقط وإنتاج نسخة AI خفيفة + نسخة العرض + المصغّرة دفعة واحدة
-  const prep = await prepareScanImage(file, 1024, 1024);
+export async function scanMedicineFile(file, { onStage } = {}) {
+  const t0 = Date.now();
   const key = (localStorage.getItem(KEYS.gkey) || '').trim();
+  if (typeof onStage === 'function') onStage('جاري ضغط وتجهيز الصورة…');
+
+  const prep = await prepareScanImage(file, {
+    aiMaxSide: 768,
+    aiQuality: 0.72,
+    needBlob: !key
+  });
+
   let data;
   if (key) {
-    data = await aiJson(BOX_PROMPT, [prep.aiBase64], { temperature: 0, fast: true });
+    if (typeof onStage === 'function') onStage('جاري قراءة الملصق بالذكاء الاصطناعي…');
+    data = await aiJson(BOX_PROMPT, [prep.aiBase64], { temperature: 0, fast: true, preferLite: true });
     data.qty = 1;
     data.price = parseFloat(String(data.price || '').replace(',', '.')) || 0;
-    data.name = data.name || '';
+    data.name = String(data.name || '').trim();
+    data.dci = String(data.dci || '').trim();
     data.expiry = /^\d{4}-\d{2}$/.test(data.expiry || '') ? data.expiry : '';
   } else {
+    if (typeof onStage === 'function') onStage('جاري قراءة الملصق محليًا (OCR)…');
     if (!window.Tesseract) {
       await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js').catch(() => {});
     }
@@ -467,13 +495,13 @@ export async function scanMedicineFile(file) {
   }
 
   data.img = prep.cropped || prep.fullSrc;
-  return { data, fullSrc: prep.fullSrc };
+  return { data, fullSrc: prep.fullSrc, elapsedMs: Date.now() - t0 };
 }
 
 export async function testGeminiConnection() {
   const key = (localStorage.getItem(KEYS.gkey) || '').trim();
   if (!key) throw new Error('لم تُدخل مفتاح Gemini بعد.');
-  const models = await discoverFlashModels(key);
+  const models = await discoverFlashModels(key, { preferLite: true });
   if (models.length) {
     try { localStorage.setItem(AUTO_MODEL_KEY, models[0]); } catch {}
   }

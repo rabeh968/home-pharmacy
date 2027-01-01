@@ -251,17 +251,202 @@ body {
   padding: 0 2px;
 }
 
-/* التنبيهات */
+/* مركز التنبيهات الذكية (مضغوط واحترافي وقابل للطي) */
 .alert-stack {
   display: grid;
   gap: 8px;
 }
 
+.alert-stack:empty {
+  display: none;
+}
+
+.alerts-hub {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.alerts-hub-head {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  padding: 10px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: start;
+}
+
+.alerts-hub-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--title);
+  flex-wrap: wrap;
+}
+
+.alerts-hub-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.alerts-chevron {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  color: var(--mute);
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.alerts-hub.collapsed .alerts-chevron {
+  transform: rotate(180deg);
+}
+
+.alerts-hub.collapsed .alerts-hub-body {
+  display: none;
+}
+
+.alerts-hub-body {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+
+.al-row {
+  padding: 9px 13px;
+  border-inline-start: 3.5px solid transparent;
+  display: grid;
+  gap: 6px;
+}
+
+.al-row + .al-row {
+  border-top: 1px solid var(--line);
+}
+
+.al-row.s-r {
+  border-inline-start-color: var(--red);
+  background: linear-gradient(90deg, transparent, rgba(197, 59, 45, 0.055));
+}
+
+.al-row.s-o {
+  border-inline-start-color: var(--org);
+  background: linear-gradient(90deg, transparent, rgba(194, 118, 8, 0.055));
+}
+
+.al-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.al-row-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.al-row.s-r .al-row-title { color: var(--red); }
+.al-row.s-o .al-row-title { color: var(--org); }
+
+.al-note {
+  font-size: 0.74rem;
+  color: var(--mute);
+  line-height: 1.4;
+}
+
+.al-dci-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.al-dci-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--org);
+  background: var(--org-soft);
+  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.al-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.al-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--line);
+  background: var(--surface-strong);
+  color: var(--ink);
+  border-radius: var(--radius-pill);
+  padding: 3px 9px;
+  font: 600 0.76rem/1.35 var(--font-body);
+  cursor: pointer;
+  max-width: 100%;
+  transition: border-color 0.14s ease, transform 0.1s ease;
+}
+
+.al-chip:active {
+  transform: scale(0.96);
+}
+
+.al-chip bdi {
+  direction: ltr;
+  unicode-bidi: isolate;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 165px;
+}
+
+.al-chip small {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+}
+
+.al-chip.danger small {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.al-chip.warn small {
+  background: var(--org-soft);
+  color: var(--org);
+}
+
+/* تنبيه عام مفرد (يُستخدم داخل نافذة الوصفة الطبية) */
 .al {
   border-radius: var(--radius-md);
   padding: 10px 12px;
-  font-size: 0.86rem;
-  line-height: 1.55;
+  font-size: 0.84rem;
+  line-height: 1.5;
   border: 1px solid transparent;
 }
 
