@@ -337,6 +337,94 @@ export async function aiJson(prompt, imgInputs = null, { temperature = 0.2, fast
   throw new Error(`${lastErr} — افتح «الإعدادات ← مفتاح Gemini ← اختبار الاتصال» للتحقق من النماذج المتاحة.`);
 }
 
+function extractPlainText(json) {
+  const parts = json?.candidates?.[0]?.content?.parts || [];
+  const answerParts = parts.filter(p => !p.thought && typeof p.text === 'string' && p.text.trim());
+  const raw = answerParts.length ? answerParts.map(p => p.text).join('\n') : parts.map(p => p.text || '').join('\n');
+  return raw.trim();
+}
+
+export async function aiChat(systemInstruction, historyMessages, { temperature = 0.35, fast = true } = {}) {
+  const key = (localStorage.getItem(KEYS.gkey) || '').trim();
+  if (!key) throw new Error('أضف مفتاح Gemini من تبويب «الإعدادات» أولاً لبدء المحادثة الصحية العائلية.');
+
+  const contents = historyMessages.map(m => ({
+    role: m.role === 'model' ? 'model' : 'user',
+    parts: [{ text: String(m.text || '') }]
+  }));
+
+  const makeBody = useNoThink => JSON.stringify({
+    system_instruction: { parts: [{ text: systemInstruction }] },
+    contents,
+    generationConfig: {
+      temperature,
+      ...(useNoThink ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+    }
+  });
+
+  const fastBody = makeBody(fast);
+  const plainBody = makeBody(false);
+
+  const savedPick = (localStorage.getItem(KEYS.gmodel) || '').trim();
+  const tried = new Set();
+  let queue = getInitialModelCandidates();
+  let discovered = false;
+  let lastErr = 'خطأ من Gemini';
+
+  if (queue.length === 0) {
+    discovered = true;
+    try {
+      queue = await discoverFlashModels(key);
+    } catch (e) {
+      lastErr = e.message || lastErr;
+      queue = ['gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-2.0-flash'];
+    }
+  }
+
+  while (queue.length > 0) {
+    const model = queue.shift();
+    if (!model || tried.has(model)) continue;
+    tried.add(model);
+
+    try {
+      let { res, json } = await callGeminiModel(model, key, fastBody);
+      if (!res.ok && res.status === 400 && fast && /thinking/i.test(json?.error?.message || '')) {
+        ({ res, json } = await callGeminiModel(model, key, plainBody));
+      }
+      if (res.ok) {
+        try {
+          localStorage.setItem(AUTO_MODEL_KEY, model);
+          if (savedPick && savedPick !== model && tried.has(savedPick)) {
+            localStorage.setItem(KEYS.gmodel, model);
+          }
+        } catch {}
+        const reply = extractPlainText(json);
+        if (reply) return { reply, model };
+        throw new Error('لم يصل رد نصي من النموذج.');
+      }
+      lastErr = json.error?.message || `HTTP ${res.status}`;
+      if (res.status === 401 || res.status === 403) throw new Error(lastErr);
+      if (res.status === 400 && /API key/i.test(lastErr)) throw new Error(lastErr);
+    } catch (e) {
+      if (e.message && /API key|permission|forbidden/i.test(e.message)) throw e;
+      lastErr = e.message || lastErr;
+    }
+
+    if (queue.length === 0 && !discovered) {
+      discovered = true;
+      try {
+        const liveModels = await discoverFlashModels(key);
+        const fresh = liveModels.filter(m => !tried.has(m));
+        queue.push(...fresh);
+      } catch (e) {
+        lastErr = e.message || lastErr;
+      }
+    }
+  }
+
+  throw new Error(`${lastErr} — تحقق من إعدادات Gemini في تبويب «الإعدادات».`);
+}
+
 function loadScriptOnce(src) {
   return new Promise((resolve, reject) => {
     const existing = document.querySelector(`script[src="${src}"]`);

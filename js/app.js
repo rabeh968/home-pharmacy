@@ -28,7 +28,6 @@ import {
   computeLocationBreakdown,
   computeShoppingList,
   computeSummary,
-  daysUntilExpiry,
   esc,
   findMatchingItem,
   fmtExpiry,
@@ -54,6 +53,17 @@ import {
   shrinkImageBlob,
   testGeminiConnection
 } from './scanner.js';
+import {
+  QUICK_PROMPTS,
+  askFamilyAssistant,
+  buildGeminiMemoryPrompt,
+  buildInventoryContext,
+  clearChatHistory,
+  downloadGeminiMarkdown,
+  formatAssistantHtml,
+  loadChatHistory,
+  saveChatHistory
+} from './assistant.js';
 import { buildInventoryPdf, exportCalendarIcs } from './export.js';
 import { initLockController } from './lock.js';
 
@@ -77,6 +87,8 @@ let currentFormImg = '';
 let currentFullSrc = '';
 let pendingImageCb = null;
 let currentRxList = [];
+let chatHistory = loadChatHistory();
+let chatBusy = false;
 
 // ---------- Toast مع دعم التراجع ----------
 let toastTimer = null;
@@ -162,6 +174,7 @@ function switchTab(tab) {
     btn.setAttribute('aria-current', act ? 'page' : 'false');
   });
   window.scrollTo({ top: 0, behavior: 'instant' });
+  if (tab === 'assistant') renderAssistant();
   if (tab === 'insights') renderInsights();
   if (tab === 'settings') renderSettings();
 }
@@ -385,6 +398,8 @@ function renderSettings() {
 
 function renderAll() {
   renderPharmacy();
+  updateChatContextBadge();
+  if (activeTab === 'assistant') renderAssistant();
   if (activeTab === 'insights') renderInsights();
   if (activeTab === 'settings') renderSettings();
 }
@@ -682,57 +697,156 @@ async function handleScanRx(files) {
   }
 }
 
-// ---------- سؤال «ماذا أستعمل لـ…؟» (ذكاء اصطناعي + بحث محلي بديل) ----------
-async function handleSymptomQuestion() {
-  const q = $('qaInput').value.trim();
-  const out = $('qaResult');
-  if (!q) return;
+// ---------- المستشار الصحي العائلي (محادثة Gemini + جسر الربط مع تطبيق Gemini الرسمي) ----------
+function updateChatContextBadge() {
+  const badge = $('chatContextBadge');
+  if (!badge) return;
+  const ctx = buildInventoryContext(items);
   if (!items.length) {
-    out.innerHTML = '<div class="msg">صيدليتك فارغة حاليًا. أضف أدويتك أولًا.</div>';
-    return;
+    badge.className = 'badge b-n';
+    badge.textContent = 'صيدليتك فارغة حاليًا';
+  } else {
+    badge.className = 'badge b-g';
+    badge.textContent = `متصل تلقائيًا بـ ${ctx.validCount} دواء صالح` +
+      (ctx.expiredCount ? ` · ${ctx.expiredCount} منتهي محجوب` : '');
+  }
+}
+
+function renderAssistant() {
+  updateChatContextBadge();
+
+  const chipsEl = $('chatQuickChips');
+  if (chipsEl && !chipsEl.childElementCount) {
+    chipsEl.innerHTML = QUICK_PROMPTS.map(q =>
+      `<button type="button" class="chat-chip" data-q="${esc(q)}">${esc(q)}</button>`
+    ).join('');
   }
 
-  const hasGemini = Boolean(localStorage.getItem(KEYS.gkey));
-  if (!hasGemini) {
-    // بديل محلي ذكي يبحث في القاموس والتصنيفات المحفوظة بدون إنترنت
-    const nq = norm(q);
-    const validMatches = items.filter(it => {
-      const d = daysUntilExpiry(it.expiry);
-      if (d !== null && d < 0) return false;
-      const c = classifyMed(it);
-      if (!c) return false;
-      return norm(`${c.g} ${c.u} ${it.name} ${it.dci}`).includes(nq);
-    });
-    out.innerHTML = validMatches.length
-      ? validMatches.map(it => {
-          const c = classifyMed(it);
-          return `<div class="med-card" style="margin-top:8px"><div class="med-body"><div class="med-name"><bdi>${esc(it.name)}${it.dosage ? ' ' + esc(it.dosage) : ''}</bdi></div><div class="med-use">${esc(c.u)}</div><div class="med-dup">⚠️ ${esc(c.c)}</div></div></div>`;
-        }).join('') + '<div class="al s-o" style="margin-top:8px">نتيجة بحث محلي. للحصول على تحليل أذكى أضف مفتاح Gemini من «الإعدادات». استشر الطبيب أو الصيدلي قبل الاستعمال.</div>'
-      : '<div class="msg">لم يُعثر على تطابق محلي مباشر. يمكنك إضافة مفتاح Gemini من «الإعدادات» للتحليل الذكي.</div>';
-    return;
+  const box = $('chatMessages');
+  if (!box) return;
+
+  const hasKey = Boolean((localStorage.getItem(KEYS.gkey) || '').trim());
+  const parts = [];
+
+  if (!chatHistory.length && !chatBusy) {
+    const ctx = buildInventoryContext(items);
+    const intro = items.length
+      ? `مرحبًا بك في **المستشار الصحي العائلي** 🩺\nأطّلع حاليًا على **${ctx.validCount} دواء صالح** في صيدلية بيتك${ctx.expiredCount ? ` (مع حجب **${ctx.expiredCount}** منتهي الصلاحية تلقائيًا)` : ''}. اسألني عن الأعراض أو التداخلات الدوائية أو أنسب دواء متوفر لديك.`
+      : 'مرحبًا بك في **المستشار الصحي العائلي** 🩺\nأضف أدويتك أولًا إلى «الصيدلية»، وسأطّلع عليها تلقائيًا في كل محادثة صحية عائلية.';
+    parts.push(`<div class="chat-bubble model">${formatAssistantHtml(intro)}${!hasKey ? '<div style="margin-top:8px"><button type="button" class="btn ghost sm" data-open-gemini-key="1">🔑 إضافة مفتاح Gemini لتفعيل المحادثة الكاملة</button></div>' : ''}</div>`);
+  } else {
+    for (const m of chatHistory) {
+      if (m.role === 'user') {
+        parts.push(`<div class="chat-bubble user">${esc(m.text)}</div>`);
+      } else {
+        parts.push(
+          `<div class="chat-bubble model">${formatAssistantHtml(m.text)}${m.model ? `<div class="chat-meta">✨ ${esc(m.model)}</div>` : ''}</div>`
+        );
+      }
+    }
   }
 
-  out.innerHTML = '<div class="msg">جاري التحليل…</div>';
+  if (chatBusy) {
+    parts.push('<div class="chat-bubble model typing">جاري استشارة Gemini مع مراجعة صيدلية بيتك…</div>');
+  }
+
+  box.innerHTML = parts.join('');
+  box.scrollTop = box.scrollHeight;
+  if ($('chatSendBtn')) $('chatSendBtn').disabled = chatBusy;
+}
+
+async function sendChatMessage(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text || chatBusy) return;
+
+  const inp = $('chatInput');
+  if (inp) inp.value = '';
+
+  chatHistory.push({ role: 'user', text });
+  saveChatHistory(chatHistory);
+  chatBusy = true;
+  renderAssistant();
+
   try {
-    const listText = items.map(it => {
-      const d = daysUntilExpiry(it.expiry);
-      return `${it.name}${it.dosage ? ' ' + it.dosage : ''} (${it.dci || ''})${d !== null && d < 0 ? ' [منتهي الصلاحية]' : ''}`;
-    }).join('\n');
-
-    const prompt =
-      `أنت مساعد صيدلاني عام. لدى المستخدم هذه الأدوية في المنزل:\n${listText}\n\nالمستخدم يسأل عن: "${q}".\n` +
-      'أعد JSON فقط بالشكل {"matches":[{"name":"اسم الدواء من القائمة فقط","why":"سبب مناسبته باختصار","caution":"أهم تحذير باختصار"}],"advice":"نصيحة قصيرة ومتى يجب مراجعة الطبيب"}.\n' +
-      `القواعد: اختر من القائمة فقط؛ لا تقترح أي دواء منتهي الصلاحية؛ لا تذكر جرعات؛ إن لم يوجد دواء مناسب اترك matches فارغة؛ للأعراض الخطيرة أو الأطفال الصغار أو الحوامل انصح بمراجعة الطبيب أولاً. اكتب بـ${getAiLangName()}.`;
-
-    const res = await aiJson(prompt);
-    const matches = res?.matches || [];
-    out.innerHTML = (matches.length
-      ? matches.map(x => `<div class="med-card" style="margin-top:8px"><div class="med-body"><div class="med-name"><bdi>${esc(x.name)}</bdi></div><div class="med-sub">${esc(x.why || '')}</div><div class="med-dup">⚠️ ${esc(x.caution || '')}</div></div></div>`).join('')
-      : '<div class="msg">لا يوجد في قائمتك دواء مناسب لذلك.</div>') +
-      (res?.advice ? `<div class="al s-o" style="margin-top:8px">${esc(res.advice)}</div>` : '');
+    const res = await askFamilyAssistant(chatHistory.slice(0, -1), text, items);
+    chatHistory.push({ role: 'model', text: res.reply, model: res.model || '' });
+    saveChatHistory(chatHistory);
   } catch (err) {
-    out.innerHTML = `<div class="msg err">${esc(err.message || 'تعذّر التحليل')}</div>`;
+    const msg = err?.message || 'تعذّر الاتصال بـ Gemini حاليًا. تحقّق من مفتاح API في الإعدادات.';
+    chatHistory.push({ role: 'model', text: `⚠️ ${msg}`, model: 'تنبيه' });
+    saveChatHistory(chatHistory);
+    showToast(msg);
+  } finally {
+    chatBusy = false;
+    renderAssistant();
   }
+}
+
+async function copyPlainText(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function openGeminiBridgeSheet() {
+  const ctx = buildInventoryContext(items);
+  const promptText = buildGeminiMemoryPrompt(items);
+
+  openSheet(`
+    <h2 style="margin:0 0 6px;font-size:1.15rem">🔗 ربط مع تطبيق Gemini الرسمي</h2>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+      <span class="badge b-g">${ctx.validCount} دواء صالح</span>
+      ${ctx.expiredCount ? `<span class="badge b-r">${ctx.expiredCount} منتهي محجوب</span>` : ''}
+    </div>
+    <div class="msg">تطبيق Gemini الرسمي لا يفتح واجهة خارجية للكتابة المباشرة في الذاكرة، لذا جهّزنا لك قائمة صيدلية بيتك بصيغة مثالية لنسخها أو إرفاقها في حسابك بضغطة واحدة.</div>
+    <label for="gmBridgeText">النص الجاهز للّصق في Gemini</label>
+    <textarea id="gmBridgeText" rows="6" readonly style="font-size:.82rem;line-height:1.5">${esc(promptText)}</textarea>
+    <div class="btn-row" style="margin-top:10px">
+      <button type="button" class="btn block" id="gmCopyOpenBtn">📋 نسخ القائمة وفتح Gemini</button>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn ghost" id="gmDownloadMdBtn" style="flex:1">📄 تنزيل ملف (.md)</button>
+      <button type="button" class="btn ghost" id="gmShareBtn" style="flex:1">📤 مشاركة</button>
+    </div>
+    <ol class="bridge-steps">
+      <li><b>الذاكرة الدائمة:</b> في تطبيق Gemini افتح <b>الإعدادات ← Personal Intelligence ← Instructions for Gemini</b> ثم الصق النص ليعرف أدويتك في كل محادثة.</li>
+      <li><b>مهارات Gemini وDrive:</b> نزّل ملف <code>.md</code> وأرفقه في مهارة (<b>Skill</b>) أو ارفعه إلى <b>Google Drive</b> ثم اذكر <code>@Google Drive</code> في المحادثة.</li>
+      <li><b>التحديث السريع:</b> عند إضافة أو انتهاء أي دواء، اضغط الزر أعلاه لتحديث قائمتك في ثوانٍ.</li>
+    </ol>
+    <div class="btn-row">
+      <button type="button" class="btn ghost block" id="cxBtn">إغلاق</button>
+    </div>
+  `);
+
+  $('cxBtn').onclick = closeSheet;
+  $('gmCopyOpenBtn').onclick = async () => {
+    await copyPlainText(promptText);
+    showToast('تم النسخ — الصق القائمة في Gemini');
+    window.open('https://gemini.google.com/app', '_blank', 'noopener');
+  };
+  $('gmDownloadMdBtn').onclick = () => {
+    downloadGeminiMarkdown(items);
+    showToast('تم تنزيل ملف home-pharmacy-gemini.md');
+  };
+  $('gmShareBtn').onclick = () => {
+    shareOrCopyText(promptText, 'تم نسخ القائمة لـ Gemini');
+  };
 }
 
 // ---------- نوافذ الإعدادات (المزامنة، Gemini، النسخ الاحتياطي، الصورة الشخصية) ----------
@@ -842,6 +956,7 @@ function openGeminiSheet() {
     if (m) localStorage.setItem(KEYS.gmodel, m);
     else localStorage.removeItem(KEYS.gmodel);
     renderSettings();
+    if (activeTab === 'assistant') renderAssistant();
     closeSheet();
     showToast(k ? 'تم حفظ إعدادات Gemini' : 'تم حذف المفتاح — سيعمل OCR المحلي');
   };
@@ -851,6 +966,7 @@ function openGeminiSheet() {
       localStorage.removeItem(KEYS.gmodel);
       localStorage.removeItem('meds-auto-gmodel');
       renderSettings();
+      if (activeTab === 'assistant') renderAssistant();
       closeSheet();
       showToast('تم حذف مفتاح Gemini');
     };
@@ -1162,8 +1278,27 @@ function wireEvents(lockCtrl) {
     }
   });
 
-  $('qaBtn').addEventListener('click', handleSymptomQuestion);
-  $('qaInput').addEventListener('keydown', e => { if (e.key === 'Enter') handleSymptomQuestion(); });
+  // تبويب المستشار الصحي العائلي وجسر Gemini الرسمي
+  $('jumpAssistantBtn').addEventListener('click', () => switchTab('assistant'));
+  $('openGeminiBridgeBtn').addEventListener('click', openGeminiBridgeSheet);
+  $('openGeminiBridgeSettingsBtn').addEventListener('click', openGeminiBridgeSheet);
+  $('clearChatBtn').addEventListener('click', () => {
+    chatHistory = [];
+    clearChatHistory();
+    renderAssistant();
+    showToast('بدأت محادثة جديدة');
+  });
+  $('chatQuickChips').addEventListener('click', e => {
+    const btn = e.target.closest('[data-q]');
+    if (btn) sendChatMessage(btn.dataset.q);
+  });
+  $('chatMessages').addEventListener('click', e => {
+    if (e.target.closest('[data-open-gemini-key]')) openGeminiSheet();
+  });
+  $('chatForm').addEventListener('submit', e => {
+    e.preventDefault();
+    sendChatMessage($('chatInput').value);
+  });
 
   // نسخ قائمة النواقص
   $('copyShoppingBtn').addEventListener('click', () => {

@@ -746,8 +746,99 @@ html[dir="ltr"] .switch input:checked + .switch-track::after {
   margin: 0 auto;
   height: var(--nav-h);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   align-items: center;
+}
+
+/* محادثة المستشار الصحي العائلي */
+.chat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chat-chip {
+  border: 1px solid var(--line);
+  background: var(--surface-strong);
+  color: var(--ink-soft);
+  border-radius: var(--radius-pill);
+  padding: 6px 11px;
+  font: 600 0.78rem/1.3 var(--font-body);
+  cursor: pointer;
+  text-align: start;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.chat-chip:hover {
+  border-color: var(--pri);
+  background: var(--pri-soft);
+  color: var(--pri);
+}
+
+.chat-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 200px;
+  max-height: 52vh;
+  overflow-y: auto;
+  padding: 6px 2px;
+}
+
+.chat-bubble {
+  max-width: 90%;
+  padding: 11px 14px;
+  border-radius: 16px;
+  font-size: 0.9rem;
+  line-height: 1.62;
+  word-break: break-word;
+}
+
+.chat-bubble.user {
+  align-self: flex-start;
+  background: linear-gradient(135deg, var(--pri), var(--pri-deep));
+  color: var(--pri-ink);
+  border-bottom-right-radius: 5px;
+}
+
+.chat-bubble.model {
+  align-self: flex-end;
+  background: var(--surface-muted);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 5px;
+}
+
+.chat-bubble.typing {
+  opacity: 0.75;
+  font-style: italic;
+}
+
+.chat-bullet {
+  margin: 3px 0;
+}
+
+.chat-meta {
+  display: block;
+  font-size: 0.7rem;
+  opacity: 0.72;
+  margin-top: 5px;
+}
+
+.chat-composer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.bridge-steps {
+  margin: 10px 0 0;
+  padding-inline-start: 18px;
+  font-size: 0.83rem;
+  color: var(--mute);
+  display: grid;
+  gap: 5px;
 }
 
 .nav-item {

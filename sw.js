@@ -1,4 +1,4 @@
-const CACHE = 'home-pharmacy-v3.2';
+const CACHE = 'home-pharmacy-v3.3';
 const ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const ASSETS = [
   './js/charts.js',
   './js/sync.js',
   './js/scanner.js',
+  './js/assistant.js',
   './js/export.js',
   './js/lock.js',
   './js/app.js'

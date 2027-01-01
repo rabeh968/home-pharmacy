@@ -128,14 +128,37 @@
 
     <section class="card">
       <div class="card-head">
-        <h2 class="card-title">🧠 اسأل عن دواء في صيدليتك</h2>
+        <h2 class="card-title">✨ المستشار الصحي العائلي</h2>
+        <button type="button" class="btn sm" id="jumpAssistantBtn">فتح المحادثة</button>
       </div>
-      <p class="muted" style="margin-bottom:10px">معلومات عامة وليست وصفة طبية؛ استشر الطبيب أو الصيدلي قبل أي استعمال.</p>
-      <div class="row">
-        <input type="text" id="qaInput" placeholder="ماذا أستعمل لـ… (صداع، حساسية، حرقة)؟" aria-label="سؤال عن الأعراض">
-        <button type="button" class="btn" id="qaBtn" style="flex:none">اسأل</button>
+      <p class="muted">تحدّث مع Gemini مباشرة وهو مطّلع تلقائيًا على كل أدوية بيتك الصالحة والمنتهية، أو صدّر قائمتك لحسابك في تطبيق Gemini الرسمي.</p>
+    </section>
+  </div>
+
+  <!-- ========== التبويب 3: المستشار الصحي العائلي (Gemini) ========== -->
+  <div class="tab-panel" data-panel="assistant">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">✨ المستشار الصحي العائلي</h2>
+          <span class="badge b-g" id="chatContextBadge" style="margin-top:4px">متصل بصيدلية البيت</span>
+        </div>
+        <button type="button" class="btn ghost sm" id="clearChatBtn">محادثة جديدة</button>
       </div>
-      <div id="qaResult"></div>
+      <p class="muted" style="margin-bottom:10px">يعرف Gemini تلقائيًا أدويتك المتوفرة وتواريخ صلاحيتها في كل رسالة. المعلومات إرشادية عامة ولا تغني عن الطبيب أو الصيدلي.</p>
+
+      <div class="btn-row" style="margin:0 0 12px">
+        <button type="button" class="btn ghost sm block" id="openGeminiBridgeBtn">🔗 ربط ومزامنة مع تطبيق Gemini الرسمي</button>
+      </div>
+
+      <div class="chat-chips" id="chatQuickChips" style="margin-bottom:10px"></div>
+
+      <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+
+      <form class="chat-composer" id="chatForm">
+        <input type="text" id="chatInput" placeholder="اسأل عن أعراض، تداخل دوائي، أو دواء في بيتك…" autocomplete="off" required>
+        <button type="submit" class="btn" id="chatSendBtn">إرسال</button>
+      </form>
     </section>
   </div>
 
@@ -193,6 +216,13 @@
           <span id="geminiStatusText">غير مضبوط</span>
         </div>
         <button type="button" class="btn ghost sm" id="openGeminiBtn">إعداد</button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <b>ربط مع تطبيق Gemini الرسمي</b>
+          <span>نسخ أو تصدير قائمتك لذاكرة ومهارات Gemini وDrive</span>
+        </div>
+        <button type="button" class="btn ghost sm" id="openGeminiBridgeSettingsBtn">مزامنة</button>
       </div>
     </section>
 
@@ -260,7 +290,7 @@
   </div>
 </main>
 
-<!-- شريط التنقل السفلي (4 تبويبات) -->
+<!-- شريط التنقل السفلي (5 تبويبات) -->
 <nav class="bottom-nav" aria-label="التنقل الرئيسي">
   <div class="bottom-nav-inner">
     <button type="button" class="nav-item active" data-tab="pharmacy" aria-current="page">
@@ -269,7 +299,11 @@
     </button>
     <button type="button" class="nav-item" data-tab="scan">
       <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-      <span>المسح والوصفة</span>
+      <span>المسح</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="assistant">
+      <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>المستشار</span>
     </button>
     <button type="button" class="nav-item" data-tab="insights">
       <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
