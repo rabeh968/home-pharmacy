@@ -74,7 +74,7 @@ import {
 import { buildInventoryPdf, exportCalendarIcs } from './export.js';
 import { initLockController } from './lock.js';
 
-export const APP_VERSION = 'v3.7';
+export const APP_VERSION = 'v3.8';
 const $ = id => document.getElementById(id);
 
 let items = loadItems();
