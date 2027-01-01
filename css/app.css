@@ -79,12 +79,31 @@ body {
   display: block;
 }
 
+.brand-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .brand-title {
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 700;
   color: var(--title);
   margin: 0;
   line-height: 1.2;
+  white-space: nowrap;
+}
+
+.ver-badge {
+  font: 700 0.66rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--pri);
+  background: var(--pri-soft);
+  border: 1px solid rgba(20, 121, 92, 0.22);
+  border-radius: var(--radius-pill);
+  padding: 3px 6.5px;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
 }
 
 .brand-sub {

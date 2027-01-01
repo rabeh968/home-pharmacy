@@ -1,4 +1,4 @@
-const CACHE = 'home-pharmacy-v3.5';
+const CACHE = 'home-pharmacy-v3.6';
 const ASSETS = [
   './',
   './index.html',
