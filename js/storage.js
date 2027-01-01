@@ -12,7 +12,8 @@ export const KEYS = {
   gkey: 'gkey',
   gmodel: 'gmodel',
   theme: 'meds-theme-v3',
-  security: 'meds-sec-v3'
+  security: 'meds-sec-v3',
+  gdrive: 'meds-gdrive-v3'
 };
 
 export const DEFAULT_AVATAR_URL = './assets/default-avatar.jpg';

@@ -148,7 +148,8 @@
       <p class="muted" style="margin-bottom:10px">يعرف Gemini تلقائيًا أدويتك المتوفرة وتواريخ صلاحيتها في كل رسالة. المعلومات إرشادية عامة ولا تغني عن الطبيب أو الصيدلي.</p>
 
       <div class="btn-row" style="margin:0 0 12px">
-        <button type="button" class="btn ghost sm block" id="openGeminiBridgeBtn">🔗 ربط ومزامنة مع تطبيق Gemini الرسمي</button>
+        <button type="button" class="btn sm" id="openDriveSyncBtn" style="flex:1">☁️ مزامنة Google Drive</button>
+        <button type="button" class="btn ghost sm" id="openGeminiBridgeBtn" style="flex:1">🔗 نسخ سريع لـ Gemini</button>
       </div>
 
       <div class="chat-chips" id="chatQuickChips" style="margin-bottom:10px"></div>
@@ -216,6 +217,13 @@
           <span id="geminiStatusText">غير مضبوط</span>
         </div>
         <button type="button" class="btn ghost sm" id="openGeminiBtn">إعداد</button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <b>مزامنة Google Drive التلقائية لـ Gemini</b>
+          <span id="driveSyncSettingsSub">غير مرتبط بعد — إعداد مرة واحدة للتحديث التلقائي</span>
+        </div>
+        <button type="button" class="btn sm" id="openDriveSyncSettingsBtn">إعداد</button>
       </div>
       <div class="setting-row">
         <div class="setting-info">

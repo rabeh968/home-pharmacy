@@ -64,6 +64,13 @@ import {
   loadChatHistory,
   saveChatHistory
 } from './assistant.js';
+import {
+  DEFAULT_DRIVE_DOC_NAME,
+  buildAppsScriptCode,
+  buildGeminiDriveInstruction,
+  createDriveSyncController,
+  validateAppsScriptUrl
+} from './gdrive.js';
 import { buildInventoryPdf, exportCalendarIcs } from './export.js';
 import { initLockController } from './lock.js';
 
@@ -131,12 +138,25 @@ $('sheet').addEventListener('pointerdown', e => {
   if (e.target === $('sheet')) closeSheet();
 });
 
-// ---------- المزامنة العائلية ----------
+// ---------- المزامنة العائلية ومزامنة Google Drive ----------
+const driveSyncCtrl = createDriveSyncController({
+  getItems: () => items,
+  onStatusChange: statusText => {
+    const sub = $('driveSyncSettingsSub');
+    if (sub) sub.textContent = statusText;
+    const modalStatus = $('gdLiveStatus');
+    if (modalStatus) modalStatus.textContent = statusText;
+  }
+});
+
 const syncCtrl = createSyncController({
   getItems: () => items,
   setItems: next => { items = next; },
   getSnap: () => snap,
-  onRemoteUpdate: () => renderAll(),
+  onRemoteUpdate: () => {
+    renderAll();
+    driveSyncCtrl.scheduleAutoSync();
+  },
   onStatusChange: statusText => {
     const line = $('syncStatusLine');
     const sub = $('syncSettingsSub');
@@ -147,6 +167,7 @@ const syncCtrl = createSyncController({
 
 function persist() {
   syncCtrl.onLocalSave();
+  driveSyncCtrl.scheduleAutoSync();
 }
 
 // ---------- السمة والمظهر ----------
@@ -392,6 +413,7 @@ function renderSettings() {
   const hasKey = Boolean((localStorage.getItem(KEYS.gkey) || '').trim());
   const model = localStorage.getItem(KEYS.gmodel) || localStorage.getItem('meds-auto-gmodel') || 'تلقائي';
   $('geminiStatusText').textContent = hasKey ? `مفعّل (${model})` : 'غير مضبوط — يعتمد حاليًا على OCR المحلي';
+  if ($('driveSyncSettingsSub')) $('driveSyncSettingsSub').textContent = driveSyncCtrl.getStatusText();
   $('autoLockSwitch').checked = securityState.autoLock !== false;
   $('langSelect').value = getLang();
 }
@@ -804,9 +826,144 @@ async function copyPlainText(text) {
   }
 }
 
+function openDriveSyncSheet() {
+  const cfg = driveSyncCtrl.getConfig();
+  const docName = cfg.docName || DEFAULT_DRIVE_DOC_NAME;
+  const scriptCode = buildAppsScriptCode(cfg.secret, docName);
+  const geminiInstr = buildGeminiDriveInstruction(docName);
+  const isLinked = Boolean(cfg.url);
+
+  openSheet(`
+    <h2 style="margin:0 0 6px;font-size:1.15rem">☁️ مزامنة Google Drive التلقائية لـ Gemini</h2>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+      <span class="badge ${isLinked ? 'b-g' : 'b-n'}" id="gdLiveBadge">${isLinked ? 'متصل · تحديث تلقائي' : 'غير مرتبط بعد'}</span>
+      <span class="badge b-n" id="gdLiveStatus">${esc(driveSyncCtrl.getStatusText())}</span>
+    </div>
+    <div class="msg">إعداد لمرة واحدة فقط: بعدها يُحدَّث مستندك في Google Drive تلقائيًا عند كل إضافة أو تعديل أو حذف، ويراجعه Gemini تلقائيًا في كل سؤال صحي عائلي دون أي تدخل منك.</div>
+
+    <div class="drive-box">
+      <div class="drive-step-head"><span>1️⃣ إعداد جسر Google Drive في حسابك (مرة واحدة)</span></div>
+      <label for="gdDocNameInput">اسم المستند في Google Drive</label>
+      <input type="text" id="gdDocNameInput" value="${esc(docName)}" placeholder="${esc(DEFAULT_DRIVE_DOC_NAME)}">
+      <div class="btn-row" style="margin-top:8px">
+        <button type="button" class="btn block" id="gdCopyScriptBtn">📋 نسخ الكود وفتح Apps Script</button>
+      </div>
+      <ol class="bridge-steps" style="margin-top:8px">
+        <li>في <b>script.google.com</b> اضغط <b>مشروع جديد (New project)</b>، امسح الموجود والصق الكود.</li>
+        <li>اضغط <b>نشر (Deploy) ← نشر جديد ← تطبيق ويب (Web app)</b>.</li>
+        <li>اجعل التنفيذ <b>بصفتي (Me)</b> والوصول <b>الجميع (Anyone)</b> ثم وافق على الصلاحية وانسخ رابط <code>/exec</code>.</li>
+      </ol>
+      <details class="drive-details">
+        <summary>عرض كود Google Apps Script</summary>
+        <pre class="code-box" id="gdScriptPre" dir="ltr">${esc(scriptCode)}</pre>
+      </details>
+    </div>
+
+    <div class="drive-box">
+      <div class="drive-step-head"><span>2️⃣ لصق رابط النشر وتفعيل التحديث التلقائي</span></div>
+      <label for="gdUrlInput">رابط Web App (ينتهي بـ /exec)</label>
+      <input type="url" id="gdUrlInput" dir="ltr" value="${esc(cfg.url)}" placeholder="https://script.google.com/macros/s/.../exec">
+      <div class="setting-row" style="border:0;padding:8px 0 4px">
+        <div class="setting-info">
+          <b>تحديث تلقائي صامت</b>
+          <span>يُحدّث المستند فور أي تغيير للأدوية وعند عودة الإنترنت</span>
+        </div>
+        <label class="switch"><input type="checkbox" id="gdAutoSwitch" ${cfg.autoSync !== false ? 'checked' : ''}><span class="switch-track"></span></label>
+      </div>
+      <div class="msg" id="gdTestMsg"></div>
+      <div class="btn-row">
+        <button type="button" class="btn" id="gdSaveSyncBtn" style="flex:1">☁️ حفظ ومزامنة الآن</button>
+        ${cfg.docUrl ? `<a class="btn ghost" id="gdOpenDocLink" href="${esc(cfg.docUrl)}" target="_blank" rel="noopener">📄 فتح المستند</a>` : ''}
+      </div>
+      ${isLinked ? '<div class="btn-row"><button type="button" class="btn danger sm block" id="gdDisconnectBtn">فصل ربط Google Drive</button></div>' : ''}
+    </div>
+
+    <div class="drive-box">
+      <div class="drive-step-head"><span>3️⃣ توجيه Gemini لفحص المستند تلقائيًا (مرة واحدة)</span></div>
+      <textarea id="gdInstrText" rows="5" readonly style="font-size:.8rem;line-height:1.5">${esc(geminiInstr)}</textarea>
+      <div class="btn-row" style="margin-top:8px">
+        <button type="button" class="btn block" id="gdCopyInstrBtn">✨ نسخ التعليمة الدائمة وفتح Gemini</button>
+      </div>
+      <ol class="bridge-steps" style="margin-top:6px">
+        <li>في تطبيق Gemini تأكد من تفعيل إضافة <b>Google Workspace</b> (من الإعدادات ← التطبيقات/الإضافات).</li>
+        <li>افتح <b>الإعدادات ← Personal Intelligence ← Instructions for Gemini</b> والصق التعليمة أعلاه لمرة واحدة.</li>
+      </ol>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn ghost block" id="cxBtn">إغلاق</button>
+    </div>
+  `);
+
+  const refreshGeneratedTexts = () => {
+    const curName = $('gdDocNameInput').value.trim() || DEFAULT_DRIVE_DOC_NAME;
+    const latestCfg = driveSyncCtrl.getConfig();
+    $('gdScriptPre').textContent = buildAppsScriptCode(latestCfg.secret, curName);
+    $('gdInstrText').value = buildGeminiDriveInstruction(curName);
+  };
+
+  $('cxBtn').onclick = closeSheet;
+  $('gdDocNameInput').oninput = refreshGeneratedTexts;
+
+  $('gdCopyScriptBtn').onclick = async () => {
+    const curName = $('gdDocNameInput').value.trim() || DEFAULT_DRIVE_DOC_NAME;
+    driveSyncCtrl.updateConfig({ docName: curName });
+    const code = buildAppsScriptCode(driveSyncCtrl.getConfig().secret, curName);
+    await copyPlainText(code);
+    showToast('تم نسخ الكود — الصقه في مشروع Apps Script جديد');
+    window.open('https://script.google.com/home/start', '_blank', 'noopener');
+  };
+
+  $('gdCopyInstrBtn').onclick = async () => {
+    const instr = $('gdInstrText').value;
+    await copyPlainText(instr);
+    showToast('تم نسخ تعليمة Gemini الدائمة — الصقها في Instructions for Gemini');
+    window.open('https://gemini.google.com/app', '_blank', 'noopener');
+  };
+
+  $('gdSaveSyncBtn').onclick = async () => {
+    const rawUrl = $('gdUrlInput').value.trim();
+    const curName = $('gdDocNameInput').value.trim() || DEFAULT_DRIVE_DOC_NAME;
+    const autoSync = $('gdAutoSwitch').checked;
+    const check = validateAppsScriptUrl(rawUrl);
+    if (!check.ok) {
+      $('gdTestMsg').className = 'msg err';
+      $('gdTestMsg').textContent = check.error;
+      return;
+    }
+
+    const btn = $('gdSaveSyncBtn');
+    btn.disabled = true;
+    btn.textContent = 'جاري المزامنة…';
+    $('gdTestMsg').className = 'msg';
+    $('gdTestMsg').textContent = 'جاري إنشاء/تحديث المستند في Google Drive…';
+
+    driveSyncCtrl.updateConfig({ url: check.url, docName: curName, autoSync });
+    const res = await driveSyncCtrl.syncNow();
+    if (res.ok) {
+      showToast('✅ تمت مزامنة مستند Google Drive بنجاح');
+      openDriveSyncSheet();
+    } else {
+      btn.disabled = false;
+      btn.textContent = '☁️ حفظ ومزامنة الآن';
+      $('gdTestMsg').className = 'msg err';
+      $('gdTestMsg').textContent = res.error || 'تعذّر الاتصال بـ Google Drive';
+    }
+  };
+
+  if ($('gdDisconnectBtn')) {
+    $('gdDisconnectBtn').onclick = () => {
+      driveSyncCtrl.disconnect();
+      showToast('تم فصل مزامنة Google Drive');
+      openDriveSyncSheet();
+    };
+  }
+}
+
 function openGeminiBridgeSheet() {
   const ctx = buildInventoryContext(items);
   const promptText = buildGeminiMemoryPrompt(items);
+  const dCfg = driveSyncCtrl.getConfig();
 
   openSheet(`
     <h2 style="margin:0 0 6px;font-size:1.15rem">🔗 ربط مع تطبيق Gemini الرسمي</h2>
@@ -814,9 +971,19 @@ function openGeminiBridgeSheet() {
       <span class="badge b-g">${ctx.validCount} دواء صالح</span>
       ${ctx.expiredCount ? `<span class="badge b-r">${ctx.expiredCount} منتهي محجوب</span>` : ''}
     </div>
-    <div class="msg">تطبيق Gemini الرسمي لا يفتح واجهة خارجية للكتابة المباشرة في الذاكرة، لذا جهّزنا لك قائمة صيدلية بيتك بصيغة مثالية لنسخها أو إرفاقها في حسابك بضغطة واحدة.</div>
-    <label for="gmBridgeText">النص الجاهز للّصق في Gemini</label>
-    <textarea id="gmBridgeText" rows="6" readonly style="font-size:.82rem;line-height:1.5">${esc(promptText)}</textarea>
+    <div class="drive-box">
+      <div class="drive-step-head">
+        <span>☁️ المزامنة التلقائية عبر Google Drive</span>
+        <span class="badge ${dCfg.url ? 'b-g' : 'b-n'}">${dCfg.url ? 'مفعّلة' : 'موصى بها'}</span>
+      </div>
+      <div class="msg" style="margin:0 0 8px">${esc(driveSyncCtrl.getStatusText())}</div>
+      <div class="btn-row" style="margin:0">
+        <button type="button" class="btn sm" id="gmOpenDriveBtn" style="flex:1">${dCfg.url ? '⚙️ إدارة ومزامنة Drive' : '☁️ إعداد المزامنة التلقائية'}</button>
+        ${dCfg.docUrl ? `<a class="btn ghost sm" href="${esc(dCfg.docUrl)}" target="_blank" rel="noopener">📄 المستند</a>` : ''}
+      </div>
+    </div>
+    <label for="gmBridgeText">أو النسخ اليدوي السريع للّصق في Gemini</label>
+    <textarea id="gmBridgeText" rows="5" readonly style="font-size:.82rem;line-height:1.5">${esc(promptText)}</textarea>
     <div class="btn-row" style="margin-top:10px">
       <button type="button" class="btn block" id="gmCopyOpenBtn">📋 نسخ القائمة وفتح Gemini</button>
     </div>
@@ -825,9 +992,9 @@ function openGeminiBridgeSheet() {
       <button type="button" class="btn ghost" id="gmShareBtn" style="flex:1">📤 مشاركة</button>
     </div>
     <ol class="bridge-steps">
-      <li><b>الذاكرة الدائمة:</b> في تطبيق Gemini افتح <b>الإعدادات ← Personal Intelligence ← Instructions for Gemini</b> ثم الصق النص ليعرف أدويتك في كل محادثة.</li>
-      <li><b>مهارات Gemini وDrive:</b> نزّل ملف <code>.md</code> وأرفقه في مهارة (<b>Skill</b>) أو ارفعه إلى <b>Google Drive</b> ثم اذكر <code>@Google Drive</code> في المحادثة.</li>
-      <li><b>التحديث السريع:</b> عند إضافة أو انتهاء أي دواء، اضغط الزر أعلاه لتحديث قائمتك في ثوانٍ.</li>
+      <li><b>الطريقة التلقائية (الأفضل):</b> اربط Google Drive أعلاه مرة واحدة ليُحدَّث مستندك تلقائيًا ويقرأه Gemini في كل سؤال صحي عائلي.</li>
+      <li><b>الذاكرة الدائمة:</b> في تطبيق Gemini افتح <b>الإعدادات ← Personal Intelligence ← Instructions for Gemini</b> ثم الصق النص.</li>
+      <li><b>مهارات Gemini (Skills):</b> نزّل ملف <code>.md</code> وأرفقه في مهارة مخصّصة.</li>
     </ol>
     <div class="btn-row">
       <button type="button" class="btn ghost block" id="cxBtn">إغلاق</button>
@@ -835,6 +1002,7 @@ function openGeminiBridgeSheet() {
   `);
 
   $('cxBtn').onclick = closeSheet;
+  $('gmOpenDriveBtn').onclick = openDriveSyncSheet;
   $('gmCopyOpenBtn').onclick = async () => {
     await copyPlainText(promptText);
     showToast('تم النسخ — الصق القائمة في Gemini');
@@ -1278,8 +1446,10 @@ function wireEvents(lockCtrl) {
     }
   });
 
-  // تبويب المستشار الصحي العائلي وجسر Gemini الرسمي
+  // تبويب المستشار الصحي العائلي وجسر Gemini الرسمي ومزامنة Google Drive
   $('jumpAssistantBtn').addEventListener('click', () => switchTab('assistant'));
+  $('openDriveSyncBtn').addEventListener('click', openDriveSyncSheet);
+  $('openDriveSyncSettingsBtn').addEventListener('click', openDriveSyncSheet);
   $('openGeminiBridgeBtn').addEventListener('click', openGeminiBridgeSheet);
   $('openGeminiBridgeSettingsBtn').addEventListener('click', openGeminiBridgeSheet);
   $('clearChatBtn').addEventListener('click', () => {
@@ -1385,6 +1555,7 @@ initI18nObserver();
 const lockCtrl = initLockController(securityState, { onToast: showToast });
 wireEvents(lockCtrl);
 syncCtrl.init();
+driveSyncCtrl.init();
 setLang(getLang(), renderAll);
 registerServiceWorker();
 

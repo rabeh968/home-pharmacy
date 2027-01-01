@@ -1,4 +1,4 @@
-const CACHE = 'home-pharmacy-v3.3';
+const CACHE = 'home-pharmacy-v3.4';
 const ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const ASSETS = [
   './js/sync.js',
   './js/scanner.js',
   './js/assistant.js',
+  './js/gdrive.js',
   './js/export.js',
   './js/lock.js',
   './js/app.js'
@@ -40,8 +41,8 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const reqUrl = new URL(event.request.url);
-  // لا نخزّن طلبات Firebase أو Gemini API
-  if (/firebaseio\.com|googleapis\.com/i.test(reqUrl.hostname)) return;
+  // لا نخزّن طلبات Firebase أو Gemini API أو Google Apps Script
+  if (/firebaseio\.com|googleapis\.com|script\.google\.com|script\.googleusercontent\.com/i.test(reqUrl.hostname)) return;
 
   const sameOrigin = reqUrl.origin === self.location.origin;
   const putCache = res => {
