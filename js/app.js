@@ -74,7 +74,7 @@ import {
 import { buildInventoryPdf, exportCalendarIcs } from './export.js';
 import { initLockController } from './lock.js';
 
-export const APP_VERSION = 'v3.6';
+export const APP_VERSION = 'v3.7';
 const $ = id => document.getElementById(id);
 
 let items = loadItems();
@@ -1630,7 +1630,7 @@ function registerServiceWorker() {
 }
 
 // ---------- تشغيل التطبيق ----------
-if ($('appVersionBadge')) $('appVersionBadge').textContent = APP_VERSION;
+document.querySelectorAll('#appVersionBadge, [data-app-version]').forEach(el => { el.textContent = APP_VERSION; });
 applyTheme();
 renderAvatar();
 initI18nObserver();
